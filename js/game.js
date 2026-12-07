@@ -569,9 +569,8 @@
       if (this.hasStaff('laozhou')) {
         healGained = Math.round(healGained * CONFIG.ProduceBuffMultiplier);
       }
-      s.heal += healGained;
-
-      const exp = this._grantShopExp();
+      /* M11：疗愈值即经验——heal 与小屋经验都走 _addHeal 单一漏斗 */
+      const exp = this._addHeal(healGained);
 
       /* M8：第一次真实合成后，引导从欢迎/操作步推进到合成说明步 */
       if (!s.tutorialDone && s.tutorialStep === 0) s.tutorialStep = 1;
@@ -585,7 +584,7 @@
         healGained: healGained,
         first: first,
         firstBonus: firstBonus,
-        expGained: exp.exp,
+        expGained: exp.expGained,
         levelsGained: exp.levels,
         shopLevel: s.shopLevel,
         dexGain: dexGain,
@@ -599,7 +598,7 @@
         cost: cost,
         healGained: healGained,
         first: first,
-        expGained: exp.exp,
+        expGained: exp.expGained,
         shopLevel: s.shopLevel,
         detail: detail
       };
@@ -615,9 +614,16 @@
       s.items[index] = null;
       if (s.selected === index) s.selected = -1;
       const gain = CONFIG.TopConvertHeal;
-      s.heal += gain;
+      /* M11：转化获得的疗愈值同样累计小屋经验 */
+      const exp = this._addHeal(gain);
       this.save();
-      this._changed('convert', { index: index, healGained: gain, level: item.level });
+      this._changed('convert', {
+        index: index,
+        healGained: gain,
+        level: item.level,
+        expGained: exp.expGained,
+        levelsGained: exp.levels
+      });
       return { ok: true, action: 'convert', healGained: gain, index: index };
     }
 
@@ -739,21 +745,32 @@
       };
     }
 
-    _grantShopExp() {
+    /* ---------- 疗愈值单一漏斗（对齐 ref/State.lua State.AddHeal）----------
+     * 所有「获得疗愈值」必须走这里：heal 增加，同时按阿澄加成累计小屋经验，
+     * 够阈值即升级（升级瞬间按规则结算体力，见 _applyLevelUpEnergy）。
+     * 例外（不走漏斗）：读档恢复余额（s.heal = ...，不算获得）、
+     * 扣除/消费疗愈值（解锁格 / 雇员工 / 兑换体力等，不减经验）。 */
+    _addHeal(n) {
+      const amount = Math.max(0, Math.floor(Number(n) || 0));
+      if (amount <= 0) return { healGained: 0, levels: 0, level: this.state.shopLevel };
       const s = this.state;
-      if (s.shopLevel >= CONFIG.MaxShopLevel) {
-        s.shopExp = 0;
-        s.shopExpCarry = 0;
-        return { exp: 0, levels: 0, level: s.shopLevel };
-      }
+      const expMult = this.hasStaff('acheng') ? CONFIG.ExpBuffMultiplier : 1;
+      const exact = amount * expMult + (Number(s.shopExpCarry) || 0);
+      let expGain = Math.floor(exact);
+      if (expGain < 0) expGain = 0;
+      // 小数余量留到下次，保证阿澄 ×1.1 一分不丢
+      s.shopExpCarry = exact - expGain;
 
-      const mult = this.hasStaff('acheng') ? CONFIG.ExpBuffMultiplier : 1;
-      const exact = CONFIG.ExpPerMerge * mult + (Number(s.shopExpCarry) || 0);
-      let gain = Math.round(exact);
-      if (gain < 0) gain = 0;
-      s.shopExpCarry = exact - gain;
-      s.shopExp += gain;
+      s.heal += amount;
+      s.shopExp += expGain;
 
+      const levels = this._processShopLevelUps();
+      return { healGained: amount, expGained: expGain, levels: levels, level: s.shopLevel };
+    }
+
+    /* 消化溢出经验，可连升；每级结算体力与棋盘解锁；满级经验归 0 */
+    _processShopLevelUps() {
+      const s = this.state;
       let levels = 0;
       while (s.shopLevel < CONFIG.MaxShopLevel) {
         const need = CONFIG.shopExpToNext(s.shopLevel);
@@ -761,16 +778,15 @@
         s.shopExp -= need;
         s.shopLevel += 1;
         levels += 1;
-        // M5：每升一级都处理体力回满与格增量，连升逐级结算
+        // M5/M11：每升一级都处理体力回满与格增量，连升逐级结算
         this._applyLevelUpEnergy();
         this._applyShopCellUnlock(s.shopLevel);
       }
       if (s.shopLevel >= CONFIG.MaxShopLevel) {
         s.shopLevel = CONFIG.MaxShopLevel;
         s.shopExp = 0;
-        s.shopExpCarry = 0;
       }
-      return { exp: gain, levels: levels, level: s.shopLevel };
+      return levels;
     }
 
     /* 测试钩子：直接设置小屋等级 */
@@ -897,9 +913,8 @@
       let healGained = CONFIG.HealPerMergeBase * CONFIG.AutoMergeYieldRatio;
       if (this.hasStaff('laozhou')) healGained *= CONFIG.ProduceBuffMultiplier;
       healGained = Math.max(0, Math.round(healGained));
-      s.heal += healGained;
-
-      const exp = this._grantShopExp();
+      /* M11：自动合成的疗愈值同样走单一漏斗累计经验 */
+      const exp = this._addHeal(healGained);
       this.checkAchievements();
 
       this.save();
@@ -909,7 +924,7 @@
         to: to,
         level: outLevel,
         healGained: healGained,
-        expGained: exp.exp,
+        expGained: exp.expGained,
         levelsGained: exp.levels,
         shopLevel: s.shopLevel
       });
@@ -937,7 +952,8 @@
       s.items[target] = null;
       if (s.selected === target) s.selected = -1;
       const healGained = CONFIG.CleanupHeal;
-      s.heal += healGained;
+      /* M11：清场疗愈值走单一漏斗累计经验 */
+      this._addHeal(healGained);
 
       this.save();
       const detail = this._changed('staff-cleanup', {
@@ -1138,7 +1154,7 @@
         const levelDef = CONFIG.FavorLevelByLevel[level];
         if (!levelDef) break;
 
-        if (levelDef.heal > 0) s.heal += levelDef.heal;
+        if (levelDef.heal > 0) this._addHeal(levelDef.heal);
         if (levelDef.tickets > 0) s.tickets = (s.tickets || 0) + levelDef.tickets;
         if (levelDef.energyCap > 0) s.energyCapBonus = (s.energyCapBonus || 0) + levelDef.energyCap;
         s.favorLevel[customerId] = level;
@@ -1221,7 +1237,8 @@
 
       const heal = CONFIG.InviteRewardNewcomerHeal;
       const energy = this._addEnergyInternal(CONFIG.InviteRewardNewcomerEnergy);
-      s.heal += heal;
+      /* M11：邀请奖励的疗愈值走单一漏斗累计经验 */
+      this._addHeal(heal);
       s.invitedCount += 1;
       s.boundInvite = normalized;
 
@@ -1252,7 +1269,8 @@
       const s = this.state;
       const heal = CONFIG.InviteRewardInviter;
       s.inviteCount += 1;
-      s.heal += heal;
+      /* M11：邀请者奖励的疗愈值走单一漏斗累计经验 */
+      this._addHeal(heal);
       const achievements = this.checkAchievements();
       this.save();
       this._changed('invite-success', {
@@ -1682,7 +1700,8 @@
           s.items[index] = null;
           if (s.selected === index) s.selected = -1;
           const gain = CONFIG.TopConvertHeal * (CONFIG.AdConvertMultiplier || 2);
-          s.heal += gain;
+          /* M11：广告双倍转化的疗愈值走单一漏斗累计经验 */
+          this._addHeal(gain);
           return { healGained: gain, index: index, multiplier: CONFIG.AdConvertMultiplier || 2 };
         }
         return { healGained: 0, index: index, multiplier: CONFIG.AdConvertMultiplier || 2 };
@@ -1809,7 +1828,8 @@
         if (this._achievementValue(def) < def.target) continue;
 
         s.claimedAch[def.id] = true;
-        s.heal += def.reward;
+        /* M11：成就 heal 奖励走单一漏斗累计经验 */
+        this._addHeal(def.reward);
         unlocked.push({ id: def.id, def: def, reward: def.reward });
         this._changed('achievement', {
           achievement: def,
@@ -1850,7 +1870,8 @@
       }
 
       s.claimedTasks[key] = true;
-      if (def.rewardHeal > 0) s.heal += def.rewardHeal;
+      /* M11：每日任务 heal 奖励走单一漏斗累计经验 */
+      if (def.rewardHeal > 0) this._addHeal(def.rewardHeal);
       if (def.rewardTickets > 0) s.tickets += def.rewardTickets;
 
       this.save();
@@ -1903,7 +1924,8 @@
 
       const day = s.signIndex + 1;
       const reward = CONFIG.SignPlan[s.signIndex] || { heal: 0, tickets: 0, favor: 0 };
-      if (reward.heal > 0) s.heal += reward.heal;
+      /* M11：签到 heal 奖励走单一漏斗累计经验 */
+      if (reward.heal > 0) this._addHeal(reward.heal);
       if (reward.tickets > 0) s.tickets += reward.tickets;
       /* M7：签到 favor 与订单/addFavor 统一走装饰加成；券面额保留小数累积，UI 取整展示 */
       const favorGain = reward.favor > 0 ? this._favorGainValue(reward.favor) : 0;
@@ -2329,7 +2351,9 @@
       return list;
     }
 
-    /* 读档时把溢出经验自动结算成等级（可连升） */
+    /* 读档时把溢出经验自动结算成等级（可连升）。
+     * M11：旧档 shopExp 原为“每合成 +1”口径，数值极小，静默保留即无害；
+     * 新经验一律由 _addHeal 按疗愈值累计，读档恢复余额不补经验。 */
     _normalizeShopExp(s) {
       s.shopLevel = clampInt(s.shopLevel, 1, CONFIG.MaxShopLevel, 1);
       if (s.shopLevel >= CONFIG.MaxShopLevel) {

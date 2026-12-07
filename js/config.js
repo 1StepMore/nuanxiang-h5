@@ -723,7 +723,8 @@
     HealToEnergyPriceGrowth: 1.6,
     HealToEnergyGain: 10,
 
-    ExpPerMerge: 1,
+    /* M11 弃用：ExpPerMerge（每合成 +1 经验）机制已移除。
+     * 小屋经验改为「累计获得的疗愈值」驱动（game._addHeal，对齐 ref/State.lua State.AddHeal）。 */
     ExpBuffMultiplier: 1.10,
     ProduceBuffMultiplier: 1.15,
 
