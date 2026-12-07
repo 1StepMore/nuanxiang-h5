@@ -550,25 +550,36 @@
       s.items[b] = { level: outputLevel, id: ++this._nextId };
       s.selected = -1;
 
-      let healGained = CONFIG.HealPerMergeBase;
-      let first = false;
+      /* 图鉴首解判定（对齐 ref：isNew = 该等级尚未解锁图鉴） */
+      const dexGain = this._recordDex(outputLevel);
+      const first = dexGain === true;
       let firstBonus = 0;
+      if (first) firstBonus = CONFIG.FirstUnlockHealAt(outputLevel);
+
       if (outputLevel > s.maxLevel) {
-        first = true;
-        firstBonus = CONFIG.FirstUnlockHealAt(outputLevel);
         s.maxLevel = outputLevel;
         s.maxLevelReached = outputLevel;
-        healGained += firstBonus;
       }
 
-      /* M6：累计 / 每日合成数 + 图鉴去重计数 */
+      /* M6：累计 / 每日合成数 */
       s.totalMerges = (Number(s.totalMerges) || 0) + 1;
       s.todayMerges = (Number(s.todayMerges) || 0) + 1;
-      const dexGain = this._recordDex(outputLevel);
 
+      /* heal 公式对齐 ref/State.DoMerge：基础 × 等级系数，首解一次性加成，
+       * 再依次乘老周 / 图鉴集齐 / 扩格整洁加成（每段向下取整） */
+      const chainItem = CONFIG.ChainByLevel[outputLevel];
+      let healGained = CONFIG.HealPerMergeBase * ((chainItem && chainItem.heal) || 1);
+      if (first) healGained += firstBonus;
       if (this.hasStaff('laozhou')) {
-        healGained = Math.round(healGained * CONFIG.ProduceBuffMultiplier);
+        healGained = Math.floor(healGained * CONFIG.ProduceBuffMultiplier);
       }
+      if (this.dexBonus() > 1) {
+        healGained = Math.floor(healGained * this.dexBonus());
+      }
+      if (this.cellBonus() > 1) {
+        healGained = Math.floor(healGained * this.cellBonus());
+      }
+
       /* M11：疗愈值即经验——heal 与小屋经验都走 _addHeal 单一漏斗 */
       const exp = this._addHeal(healGained);
 
@@ -710,6 +721,11 @@
       this._refreshExchangeDay(now);
       const s = this.state;
       const cost = CONFIG.exchangePriceFor(s.exchangeCount);
+
+      // 体力已满：不扣疗愈、不计数（对齐 ref/State.ExchangeHealForEnergy）
+      if (s.energy >= this.maxEnergy()) {
+        return { ok: false, reason: 'full', energy: s.energy };
+      }
 
       if (s.heal < cost) {
         return { ok: false, reason: 'heal', cost: cost, heal: s.heal };
@@ -884,25 +900,20 @@
       return this._hire(id, { fast: true });
     }
 
-    /* 小满：找一对棋盘相邻的同级物品（Lv1-3） */
+    /* 小满：找一对同级物品合成。
+     * 对齐 ref/State.AutoMergeOnce：从 AutoMergeMaxLevel(3) 由高到低逐级找，
+     * 同级对不限相邻位置（i<j 全棋盘扫描），包含 Lv1 原料对。 */
     _findAutoPair() {
       const s = this.state;
-      const cols = CONFIG.BoardCols;
       const maxLv = CONFIG.AutoMergeMaxLevel;
-      for (let i = 0; i < s.unlocked; i++) {
-        const it = s.items[i];
-        if (!it || it.level > maxLv) continue;
-
-        const right = i + 1;
-        if (i % cols !== cols - 1 && right < s.unlocked) {
-          const r = s.items[right];
-          if (r && r.level === it.level) return [i, right];
-        }
-
-        const down = i + cols;
-        if (down < s.unlocked) {
-          const d = s.items[down];
-          if (d && d.level === it.level) return [i, down];
+      for (let lvl = maxLv; lvl >= 1; lvl--) {
+        for (let i = 0; i < s.unlocked; i++) {
+          const a = s.items[i];
+          if (!a || a.level !== lvl) continue;
+          for (let j = i + 1; j < s.unlocked; j++) {
+            const b = s.items[j];
+            if (b && b.level === lvl) return [i, j];
+          }
         }
       }
       return null;
@@ -931,11 +942,24 @@
       /* M6：自动合成也计入累计 / 每日合成与图鉴 */
       s.totalMerges = (Number(s.totalMerges) || 0) + 1;
       s.todayMerges = (Number(s.todayMerges) || 0) + 1;
-      this._recordDex(outLevel);
+      const dexGain = this._recordDex(outLevel);
 
-      let healGained = CONFIG.HealPerMergeBase * CONFIG.AutoMergeYieldRatio;
-      if (this.hasStaff('laozhou')) healGained *= CONFIG.ProduceBuffMultiplier;
-      healGained = Math.max(0, Math.round(healGained));
+      /* heal 公式对齐 ref/State.DoMerge(i, j, 0.5)：
+       * 基础 × 等级系数 → 首解加成 → 老周 → ×0.5 → 图鉴集齐 → 扩格整洁（每段向下取整） */
+      const chainItem = CONFIG.ChainByLevel[outLevel];
+      let healGained = CONFIG.HealPerMergeBase * ((chainItem && chainItem.heal) || 1);
+      if (dexGain === true) healGained += CONFIG.FirstUnlockHealAt(outLevel);
+      if (this.hasStaff('laozhou')) {
+        healGained = Math.floor(healGained * CONFIG.ProduceBuffMultiplier);
+      }
+      healGained = Math.floor(healGained * CONFIG.AutoMergeYieldRatio);
+      if (this.dexBonus() > 1) {
+        healGained = Math.floor(healGained * this.dexBonus());
+      }
+      if (this.cellBonus() > 1) {
+        healGained = Math.floor(healGained * this.cellBonus());
+      }
+      healGained = Math.max(0, healGained);
       /* M11：自动合成的疗愈值同样走单一漏斗累计经验 */
       const exp = this._addHeal(healGained);
       this.checkAchievements();
@@ -1134,7 +1158,7 @@
       };
     }
 
-    /* M7：已购装饰件数 / 好感增益倍率（每件 +5%） */
+    /* M7：已购装饰件数 / 好感增益倍率（每 2 件 +5%，对齐 ref/State.DecorFavorBonus） */
     decorCount() {
       const decor = this.state.decor || {};
       let n = 0;
@@ -1145,8 +1169,37 @@
     }
 
     favorMultiplier() {
-      const n = this.decorCount();
-      return 1 + n * CONFIG.DecorFavorBonusPerTier;
+      return 1 + Math.floor(this.decorCount() / 2) * CONFIG.DecorFavorBonusPerTier;
+    }
+
+    /* ---------- 扩格整洁加成（对齐 ref/State.CellBonus）----------
+     * 已解锁格数到达台阶后取覆盖式最高加成：1.0 ~ 1.24。 */
+    cellBonus() {
+      const unlocked = Math.max(0, Number(this.state.unlocked) || 0);
+      let bonus = 1.0;
+      const tiers = CONFIG.CellTierBonuses || [];
+      for (let i = 0; i < tiers.length; i++) {
+        if (unlocked >= tiers[i].cells) {
+          bonus = 1 + Math.max(bonus - 1, tiers[i].ratio || 0);
+        }
+      }
+      return bonus;
+    }
+
+    /* ---------- 图鉴集齐加成（对齐 ref/State.DexBonus）----------
+     * 图鉴解锁数达到 MaxLevel(12) 时永久 +10%，否则 1.0。 */
+    dexBonus() {
+      const total = CONFIG.MaxLevel;
+      let unlocked = 0;
+      const levels = this.state.dexLevels;
+      if (levels instanceof Set) {
+        for (let lv = 1; lv <= total; lv++) {
+          if (levels.has(lv)) unlocked += 1;
+        }
+      } else {
+        unlocked = Math.max(0, Number(this.state.dexCount) || 0);
+      }
+      return unlocked >= total ? (CONFIG.DexCompleteBonus || 1.10) : 1.0;
     }
 
     /* 好感基础值应用装饰加成；保留 3 位小数，避免浮点尾差 */
@@ -1410,11 +1463,15 @@
 
       const customer = this._pickCustomer();
       const level = this._pickWantLevel(customer);
-      const big = Math.random() < CONFIG.CustomerBigOrderRate;
-      // 普通单 1–2 件；大单 2–4 件
-      const count = big
-        ? 2 + Math.floor(Math.random() * (CONFIG.CustomerBigOrderMax - 1))
-        : 1 + Math.floor(Math.random() * 2);
+      /* 件数随扩格台阶增长（对齐 ref/State.SpawnOrder）：
+       * 已到达的台阶数 0..3 → 件数 1..4；不再是随机大单 */
+      let tiers = 0;
+      const tierList = CONFIG.CellTierBonuses || [];
+      for (let t = 0; t < tierList.length; t++) {
+        if (s.unlocked >= tierList[t].cells) tiers += 1;
+      }
+      const wantCount = 1 + Math.min(tiers, CONFIG.CustomerBigOrderMax - 1);
+      const big = wantCount > 1;
       const urgent = Math.random() < CONFIG.UrgentOrderRate;
       const duration = urgent ? CONFIG.UrgentOrderSec : CONFIG.OrderDurationSec;
 
@@ -1422,7 +1479,7 @@
         id: ++this._orderNextId,
         customerId: customer.id,
         level: level,
-        count: count,
+        count: wantCount,
         big: big,
         urgent: urgent,
         createdAt: now,
@@ -1470,12 +1527,14 @@
 
       this._consumeItemsAtLevel(order.level, order.count);
 
-      const mult = order.urgent ? 2 : 1;
-      const heartsGained = CONFIG.CustomerHeartPerDelivery * mult;
-      const starsGained = CONFIG.DecorStarPerDelivery * mult;
+      /* 交付奖励按「件数 need」结算（对齐 ref/State.CustomerDeliver）：
+       * hearts = 每件 1；stars = 每件 2（急单 ×2）；favor = 件数经 _applyFavorGain 内乘装饰加成 */
+      const need = order.count;
+      const heartsGained = need;
+      const starsGained = need * CONFIG.DecorStarPerDelivery * (order.urgent ? 2 : 1);
 
-      // M4：好感点累计 + 跨阈值升级（可能连升）
-      const favorGain = this._applyFavorGain(order.customerId, heartsGained);
+      // M4：好感点累计 + 跨阈值升级（可能连升）。装饰加成在 _applyFavorGain 内乘一次，避免双乘
+      const favorGain = this._applyFavorGain(order.customerId, need);
       const afterPts = favorGain.afterPts;
       const afterLevel = favorGain.afterLevel;
       const levelUps = favorGain.levelUps;
@@ -1487,16 +1546,30 @@
       // 槽位空出后，下一位顾客按正常节奏再来
       s.lastOrderTs = Date.now();
 
+      // 急单交付额外 +1 广告券（封顶）
+      let ticketGained = 0;
+      if (order.urgent) {
+        const cap = Math.max(0, Number(CONFIG.AdTicketCap) || 0);
+        const before = Math.max(0, Number(s.tickets) || 0);
+        if (before < cap) {
+          ticketGained = Math.min(1, cap - before);
+          s.tickets = before + ticketGained;
+        }
+      }
+
       this.save();
       const def = CONFIG.CustomerById[order.customerId] || null;
       this._changed('order-deliver', {
         order: order,
         def: def,
         index: i,
+        need: need,
         heartsGained: heartsGained,
         starsGained: starsGained,
+        ticketGained: ticketGained,
         hearts: s.hearts,
         stars: s.stars,
+        tickets: s.tickets,
         favorPoints: afterPts,
         favorLevel: afterLevel,
         favorLevelUp: levelUps.length > 0,
@@ -1512,8 +1585,10 @@
         ok: true,
         order: order,
         def: def,
+        need: need,
         heartsGained: heartsGained,
         starsGained: starsGained,
+        ticketGained: ticketGained,
         hearts: s.hearts,
         stars: s.stars,
         favorPoints: afterPts,
@@ -2398,18 +2473,18 @@
       }
     }
 
-    /* 离线礼物：>=5 分钟才有，按小时线性补给；副店长在岗翻倍 */
+    /* 离线礼物（对齐 ref/State.SettleOfflineGift）：按整小时补原料，
+     * 不足 1 小时但满 30 分钟给 1 份甜头；副店长 ×2 后封顶 OfflineGiftMax（上限不随副店长放大） */
     _computeOfflineGift(s, now) {
       const seen = Number.isFinite(s.lastSeenTs) ? s.lastSeenTs : now;
       const seconds = Math.max(0, Math.floor((now - seen) / 1000));
-      if (seconds < CONFIG.OfflineGiftMinSeconds) return null;
+      const hours = Math.floor(seconds / 3600);
+      let count = hours * CONFIG.OfflineGiftPerHour;
+      if (count <= 0 && seconds < 1800) return null; // 不足 30 分钟：无礼物
+      if (count <= 0) count = 1;                     // 满 30 分钟但不足 1 小时：补 1 份
 
       const mult = (s.staff && s.staff.deputy) ? CONFIG.OfflineDeputyMultiplier : 1;
-      const cap = CONFIG.OfflineGiftMax * mult;
-      const hours = seconds / 3600;
-      let count = Math.floor(hours * CONFIG.OfflineGiftPerHour * mult);
-      if (count < 1) count = 1;
-      count = Math.min(count, cap);
+      count = Math.min(count * mult, CONFIG.OfflineGiftMax);
       return { seconds: seconds, count: count, multiplier: mult };
     }
 

@@ -1919,6 +1919,9 @@
 
     if (result.reason === 'heal') {
       showToast(t('exchangeNoHeal', { cost: fmt(result.cost) }), 'warn');
+    } else if (result.reason === 'full') {
+      // 体力已满：不扣疗愈、不计数（对齐 ref 行为）
+      showToast(t('exchangeFull'), 'warn');
     }
   }
 

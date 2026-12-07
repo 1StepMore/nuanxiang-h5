@@ -688,6 +688,13 @@
     UnlockCostStep: 50,
 
     HealPerMergeBase: 2,
+    DexCompleteBonus: 1.10,
+    /* 扩格整洁加成：已解锁格数到达台阶后的产出系数（对齐 ref/Config.CellTierBonuses） */
+    CellTierBonuses: [
+      { cells: 25, ratio: 0.08 },
+      { cells: 28, ratio: 0.16 },
+      { cells: 30, ratio: 0.24 }
+    ],
     TopConvertHeal: 500,
 
     AdEnergy: 15,
@@ -738,7 +745,6 @@
     /* --- M2 离线礼物 --- */
     OfflineGiftPerHour: 10,
     OfflineGiftMax: 20,
-    OfflineGiftMinSeconds: 300,
     OfflineDeputyMultiplier: 2,
 
     /* --- M3 顾客订单 --- */
@@ -751,7 +757,6 @@
     OrderDurationSec: 600,
     UrgentOrderSec: 180,
     UrgentOrderRate: 0.2,
-    CustomerBigOrderRate: 0.3,
     CustomerBigOrderMax: 4,
     CustomerHeartPerDelivery: 1,
     DecorStarPerDelivery: 2,
