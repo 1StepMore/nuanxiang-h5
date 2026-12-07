@@ -610,19 +610,21 @@
 
     const ad = game.getAdState(Date.now(), 'energy');
     els.adLabel.textContent = '▶ ' + t('adButton');
-    const remaining = t('adRemaining', { left: ad.remainingToday, limit: ad.limit });
+    const remaining = ad.unlimited ? '' : t('adRemaining', { left: ad.remainingToday, limit: ad.limit });
     if (ad.reason === 'daily') {
       els.adSub.textContent = t('adEnergyLimit');
     } else if (ad.reason === 'cooldown') {
-      els.adSub.textContent = remaining + ' · ' + t('adCooldown', { s: ad.cooldownSeconds });
+      els.adSub.textContent = (remaining ? remaining + ' · ' : '') + t('adCooldown', { s: ad.cooldownSeconds });
     } else if (ad.reason === 'full') {
-      els.adSub.textContent = t('adFull') + ' · ' + remaining;
+      els.adSub.textContent = t('adFull') + (remaining ? ' · ' + remaining : '');
     } else {
-      els.adSub.textContent = remaining;
+      els.adSub.textContent = remaining || ('+' + (CONFIG.AdRewardEnergy || 15) + ' ⚡');
     }
     els.adBtn.classList.toggle('is-disabled', !ad.canWatch);
     els.adBtn.setAttribute('aria-disabled', ad.canWatch ? 'false' : 'true');
-    els.adBtn.title = t('adToday', { used: ad.used, limit: ad.limit }) +
+    els.adBtn.title = (ad.unlimited
+        ? '▶ ' + t('adButton')
+        : t('adToday', { used: ad.used, limit: ad.limit })) +
       ' · 🎟️ ' + ad.tickets + '/' + ad.ticketCap +
       (ad.cooldownMs > 0 ? ' · ' + t('adCooldown', { s: ad.cooldownSeconds }) : '');
 

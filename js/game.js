@@ -263,16 +263,19 @@
       if (k === 'energy') {
         const used = Math.max(0, Number(this.state.energyAdToday) || 0);
         const cooldownLimit = CONFIG.AdEnergyCooldownSeconds || CONFIG.AdCooldownSeconds;
-        const dailyLimit = CONFIG.AdEnergyDailyLimit || CONFIG.AdDailyLimit;
+        // AdEnergyDailyLimit<=0 => 不限次数（纯 IAA 激励视频：看越多赚越多，靠奖励值/体力曲线控经济，不靠限次）
+        const rawDaily = Number(CONFIG.AdEnergyDailyLimit);
+        const unlimited = !(rawDaily > 0);
+        const dailyLimit = unlimited ? 0 : rawDaily;
         const lastTs = Number(this.state.energyAdLastTs) || 0;
         const cooldownMs = Math.max(0, Math.min(
           cooldownLimit * MS,
           lastTs ? lastTs + cooldownLimit * MS - now : 0
         ));
-        const remainingToday = Math.max(0, dailyLimit - used);
+        const remainingToday = unlimited ? null : Math.max(0, dailyLimit - used);
         const full = this.state.energy >= this.maxEnergy();
         let reason = 'ok';
-        if (remainingToday <= 0) reason = 'daily';
+        if (!unlimited && remainingToday <= 0) reason = 'daily';
         else if (cooldownMs > 0) reason = 'cooldown';
         else if (full) reason = 'full';
         return {
@@ -284,6 +287,7 @@
           used: used,
           remainingToday: remainingToday,
           limit: dailyLimit,
+          unlimited: unlimited,
           energyFull: full,
           tickets: Math.max(0, Number(this.state.tickets) || 0),
           ticketCap: CONFIG.AdTicketCap
@@ -2067,7 +2071,7 @@
       const rawEnergyCount = parsed.energyAdToday != null
         ? parsed.energyAdToday
         : (legacyAd ? legacyAd.count : 0);
-      s.energyAdToday = clampInt(rawEnergyCount, 0, CONFIG.AdEnergyDailyLimit || CONFIG.AdDailyLimit, 0);
+      s.energyAdToday = clampInt(rawEnergyCount, 0, (Number(CONFIG.AdEnergyDailyLimit) > 0 ? Number(CONFIG.AdEnergyDailyLimit) : 1000000000), 0);
       s.energyAdLastTs = Number.isFinite(parsed.energyAdLastTs)
         ? Math.max(0, parsed.energyAdLastTs)
         : (legacyAd && Number.isFinite(legacyAd.lastAdTs) ? Math.max(0, legacyAd.lastAdTs) : 0);
