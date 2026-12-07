@@ -716,25 +716,33 @@
     const cards = CONFIG.StaffDefs.map(function (def) {
       const hired = !!(s.staff && s.staff[def.id]);
       const levelOk = s.shopLevel >= def.unlockLevel;
+      const tickets = s.tickets || 0;
       const canSlow = !hired && levelOk && s.heal >= def.costHeal;
-      const canFast = !hired && s.heal >= def.fastHeal;
+      const canFast = !hired && levelOk && tickets >= def.fastTickets && s.heal >= def.fastHeal;
       const ratio = Math.min(1, s.heal / def.costHeal);
 
       let meta;
       if (hired) {
         meta = '';
+      } else if (levelOk) {
+        meta = t('staffCostHeal', { cost: fmt(def.costHeal) }) + ' · ' +
+          t('staffFastCost', { tickets: def.fastTickets, heal: fmt(def.fastHeal) });
       } else {
-        meta = t('staffUnlockAt', { level: def.unlockLevel }) + ' · ' +
-          t('staffCostHeal', { cost: fmt(def.costHeal) });
+        meta = t('staffNeedLevel', { level: def.unlockLevel });
       }
 
       const tag = hired ? t('staffOnDuty') : t('staffVacant');
 
       let actions = '';
-      if (!hired) {
-        const slowHint = levelOk
-          ? t('staffProgress', { have: fmt(s.heal), need: fmt(def.costHeal) })
-          : t('staffNeedLevel', { level: def.unlockLevel });
+      if (!hired && levelOk) {
+        const slowHint = s.heal >= def.costHeal
+          ? t('staffHire') + ' · −' + fmt(def.costHeal)
+          : t('staffProgress', { have: fmt(s.heal), need: fmt(def.costHeal) });
+        const fastHint = tickets < def.fastTickets
+          ? t('staffNeedTickets', { need: def.fastTickets, have: tickets })
+          : (s.heal < def.fastHeal
+            ? t('staffNeedHeal', { cost: fmt(def.fastHeal) })
+            : t('staffFastHire') + ' · 🎟️' + def.fastTickets + ' · −' + fmt(def.fastHeal));
         actions =
           '<div class="staff-actions">' +
             '<button type="button" class="staff-btn slow" data-staff="' + def.id + '" data-mode="slow"' +
@@ -742,11 +750,8 @@
               t('staffHire') + ' · −' + fmt(def.costHeal) +
             '</button>' +
             '<button type="button" class="staff-btn fast" data-staff="' + def.id + '" data-mode="fast"' +
-              (canFast ? '' : ' disabled') + ' title="' + t('staffFastHire') + ' · −' + fmt(def.fastHeal) + '">' +
-              t('staffFastHire') + ' · −' + fmt(def.fastHeal) +
-            '</button>' +
-            '<button type="button" class="staff-btn ticket" data-staff="' + def.id + '" data-mode="ticket">' +
-              t('staffTicketHire') + ' · ' + t('staffComingSoon') +
+              (canFast ? '' : ' disabled') + ' title="' + fastHint + '">' +
+              t('staffFastHire') + ' · 🎟️' + def.fastTickets + ' · −' + fmt(def.fastHeal) +
             '</button>' +
           '</div>';
       }
@@ -1932,11 +1937,6 @@
     const id = btn.dataset.staff;
     const mode = btn.dataset.mode;
 
-    if (mode === 'ticket') {
-      showToast(t('staffTicketSoon'), 'warn');
-      return;
-    }
-
     const result = mode === 'fast' ? game.fastRecruitStaff(id) : game.recruitStaff(id);
     if (result.ok) return; // 成功提示与剧情由 change 事件统一处理
 
@@ -1944,6 +1944,8 @@
       showToast(t('staffAlready'), 'warn');
     } else if (result.reason === 'level') {
       showToast(t('staffNeedLevel', { level: result.need }), 'warn');
+    } else if (result.reason === 'tickets') {
+      showToast(t('staffNeedTickets', { need: result.need, have: result.have }), 'warn');
     } else if (result.reason === 'heal') {
       showToast(t('staffNeedHeal', { cost: fmt(result.cost) }), 'warn');
     }

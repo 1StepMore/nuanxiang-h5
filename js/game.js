@@ -817,48 +817,71 @@
       return n;
     }
 
-    _hire(id, ignoreLevel, price) {
+    /* 对齐 ref/State.lua HireStaff：等级是所有招募路径的硬门槛；
+       fast = 用广告券抵扣一部分疗愈值（同时扣券 + 扣疗愈）；free = 教程赠送（当前未使用，保留） */
+    _hire(id, path) {
       const def = CONFIG.StaffById[id];
       const s = this.state;
       if (!def) return { ok: false, reason: 'unknown' };
       if (s.staff[id]) return { ok: false, reason: 'already', def: def };
-      if (!ignoreLevel && s.shopLevel < def.unlockLevel) {
+      if (s.shopLevel < def.unlockLevel) {
         return { ok: false, reason: 'level', def: def, need: def.unlockLevel };
       }
-      if (s.heal < price) {
-        return { ok: false, reason: 'heal', def: def, cost: price, heal: s.heal };
+
+      const fast = !!(path && path.fast) && def.fastTickets > 0;
+      const free = !!(path && path.free);
+      let costHeal = 0;
+      let costTickets = 0;
+
+      if (free) {
+        /* 免费入职（教程赠送 / 活动奖励），不扣任何资源 */
+      } else if (fast) {
+        const tickets = s.tickets || 0;
+        if (tickets < def.fastTickets) {
+          return { ok: false, reason: 'tickets', def: def, need: def.fastTickets, have: tickets };
+        }
+        if (s.heal < def.fastHeal) {
+          return { ok: false, reason: 'heal', def: def, cost: def.fastHeal, heal: s.heal };
+        }
+        costTickets = def.fastTickets;
+        costHeal = def.fastHeal;
+      } else {
+        if (s.heal < def.costHeal) {
+          return { ok: false, reason: 'heal', def: def, cost: def.costHeal, heal: s.heal };
+        }
+        costHeal = def.costHeal;
       }
 
-      s.heal -= price;
+      if (costTickets > 0) s.tickets = Math.max(0, (s.tickets || 0) - costTickets);
+      if (costHeal > 0) s.heal -= costHeal;
       s.staff[id] = true;
       this.save();
       const detail = this._changed('recruit', {
         staff: id,
         def: def,
-        cost: price,
-        fast: ignoreLevel
+        cost: costHeal,
+        tickets: costTickets,
+        fast: fast,
+        free: free
       });
-      return { ok: true, action: 'recruit', staff: id, def: def, cost: price, detail: detail };
+      return {
+        ok: true, action: 'recruit', staff: id, def: def,
+        cost: costHeal, tickets: costTickets,
+        fast: fast, free: free, detail: detail
+      };
     }
 
     recruitStaff(id) {
       const def = CONFIG.StaffById[id];
       if (!def) return { ok: false, reason: 'unknown' };
-      return this._hire(id, false, def.costHeal);
+      return this._hire(id, null);
     }
 
+    /* 快速招募：等级仍是硬门槛，额外要求并扣除广告券 + 疗愈值 */
     fastRecruitStaff(id) {
       const def = CONFIG.StaffById[id];
       if (!def) return { ok: false, reason: 'unknown' };
-      return this._hire(id, true, def.fastHeal);
-    }
-
-    /* M2：广告券支付暂未开放 */
-    ticketRecruitStaff(id) {
-      const def = CONFIG.StaffById[id];
-      if (!def) return { ok: false, reason: 'unknown' };
-      if (this.state.staff[id]) return { ok: false, reason: 'already', def: def };
-      return { ok: false, reason: 'coming-soon', def: def };
+      return this._hire(id, { fast: true });
     }
 
     /* 小满：找一对棋盘相邻的同级物品（Lv1-3） */
