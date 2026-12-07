@@ -1,0 +1,2432 @@
+/* ============================================================
+ * 暖香小屋 H5 · M5 UI 层（含 M1–M4）
+ * DOM 渲染 / 点击交互 / 计时循环 / 存档提示 / 语言切换 / 顾客订单面板 /
+ * 小屋称号与等级面板 / 疗愈值兑换体力
+ * 只通过 window.__game 读写状态，不直接改棋盘数据。
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  const CONFIG = window.CONFIG;
+  const game = window.__game;
+  if (!CONFIG || !game) return;
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  const els = {
+    appTitle: $('appTitle'),
+    appTagline: $('appTagline'),
+    langBtn: $('langBtn'),
+
+    energyLabel: $('energyLabel'),
+    energyValue: $('energyValue'),
+    energyMax: $('energyMax'),
+    energyMeter: $('energyMeter'),
+    energyNext: $('energyNext'),
+    healLabel: $('healLabel'),
+    healValue: $('healValue'),
+    healSub: $('healSub'),
+    bestLabel: $('bestLabel'),
+    bestLevel: $('bestLevel'),
+    bestSub: $('bestSub'),
+
+    shopLevel: $('shopLevel'),
+    shopTitle: $('shopTitle'),
+    shopExpMeter: $('shopExpMeter'),
+    shopExpText: $('shopExpText'),
+
+    shopEyebrow: $('shopEyebrow'),
+    shopPanelTitle: $('shopPanelTitle'),
+    shopPanelLevel: $('shopPanelLevel'),
+    shopTitleLabel: $('shopTitleLabel'),
+    shopExpLabel: $('shopExpLabel'),
+    shopPanelTitleValue: $('shopPanelTitleValue'),
+    shopPanelExpValue: $('shopPanelExpValue'),
+    shopPanelMeter: $('shopPanelMeter'),
+    exchangeTitle: $('exchangeTitle'),
+    exchangePrice: $('exchangePrice'),
+    exchangeToday: $('exchangeToday'),
+    exchangeBtn: $('exchangeBtn'),
+    shopCellsText: $('shopCellsText'),
+    shopCellsNext: $('shopCellsNext'),
+
+    staffEyebrow: $('staffEyebrow'),
+    staffTitle: $('staffTitle'),
+    staffFound: $('staffFound'),
+    staffList: $('staffList'),
+
+    customerEyebrow: $('customerEyebrow'),
+    customerTitle: $('customerTitle'),
+    heartsValue: $('heartsValue'),
+    starsValue: $('starsValue'),
+    ticketsValue: $('ticketsValue'),
+    heartsChip: $('heartsChip'),
+    starsChip: $('starsChip'),
+    ticketsChip: $('ticketsChip'),
+    orderList: $('orderList'),
+
+    favorEyebrow: $('favorEyebrow'),
+    favorTitle: $('favorTitle'),
+    favorCount: $('favorCount'),
+    favorList: $('favorList'),
+
+    board: $('board'),
+    boardEyebrow: $('boardEyebrow'),
+    boardTitle: $('boardTitle'),
+    boardFree: $('boardFree'),
+    boardUnlocked: $('boardUnlocked'),
+    hint: $('hint'),
+
+    unlockBtn: $('unlockBtn'),
+    unlockLabel: $('unlockLabel'),
+    unlockCost: $('unlockCost'),
+    adBtn: $('adBtn'),
+    adLabel: $('adLabel'),
+    adSub: $('adSub'),
+    rescueBtn: $('rescueBtn'),
+    rescueLabel: $('rescueLabel'),
+    rescueSub: $('rescueSub'),
+
+    chainTitle: $('chainTitle'),
+    chainFound: $('chainFound'),
+    chainList: $('chainList'),
+
+    saveState: $('saveState'),
+    saveDot: $('saveDot'),
+    resetBtn: $('resetBtn'),
+
+    toast: $('toast'),
+
+    /* --- M8 新手引导 --- */
+    tutorialBubble: $('tutorialBubble'),
+    tutorialStepLabel: $('tutorialStepLabel'),
+    tutorialText: $('tutorialText'),
+    tutorialSkip: $('tutorialSkip'),
+    tutorialNext: $('tutorialNext'),
+
+    modal: $('modal'),
+    modalTitle: $('modalTitle'),
+    modalBody: $('modalBody'),
+    modalCancel: $('modalCancel'),
+    modalConfirm: $('modalConfirm'),
+
+    storyModal: $('storyModal'),
+    storyEmoji: $('storyEmoji'),
+    storyTitle: $('storyTitle'),
+    storyLine: $('storyLine'),
+    storyDots: $('storyDots'),
+    storyPrev: $('storyPrev'),
+    storyNext: $('storyNext'),
+
+    favorModal: $('favorModal'),
+    favorPortrait: $('favorPortrait'),
+    favorModalLevel: $('favorModalLevel'),
+    favorModalTitle: $('favorModalTitle'),
+    favorModalReward: $('favorModalReward'),
+    favorModalLine: $('favorModalLine'),
+    favorModalDots: $('favorModalDots'),
+    favorModalPrev: $('favorModalPrev'),
+    favorModalNext: $('favorModalNext'),
+
+    offlineModal: $('offlineModal'),
+    offlineTitle: $('offlineTitle'),
+    offlineBody: $('offlineBody'),
+    offlineCollect: $('offlineCollect'),
+    offlineDoubleBtn: $('offlineDoubleBtn'),
+
+    convertModal: $('convertModal'),
+    convertTitle: $('convertTitle'),
+    convertBody: $('convertBody'),
+    convertCancel: $('convertCancel'),
+    convertNormal: $('convertNormal'),
+    convertAd: $('convertAd'),
+
+    fakeAd: $('fakeAd'),
+    fakeAdTitle: $('fakeAdTitle'),
+    fakeAdCount: $('fakeAdCount'),
+    fakeAdProgress: $('fakeAdProgress'),
+    fakeAdNote: $('fakeAdNote'),
+    fakeAdSponsor: $('fakeAdSponsor'),
+
+    /* --- M6 标签 / 任务（M8 扩展为 8 个统一 tab） --- */
+    tabMerge: $('tabMerge'),
+    tabStaff: $('tabStaff'),
+    tabCustomers: $('tabCustomers'),
+    tabFavor: $('tabFavor'),
+    tabShop: $('tabShop'),
+    tabTasks: $('tabTasks'),
+    panelMerge: $('panelMerge'),
+    panelStaff: $('panelStaff'),
+    panelCustomers: $('panelCustomers'),
+    panelFavor: $('panelFavor'),
+    panelShop: $('panelShop'),
+    panelTasks: $('panelTasks'),
+    taskEyebrow: $('taskEyebrow'),
+    taskTitle: $('taskTitle'),
+    favorTicketsChip: $('favorTicketsChip'),
+    favorTicketsValue: $('favorTicketsValue'),
+    achTitle: $('achTitle'),
+    achSub: $('achSub'),
+    achGrid: $('achGrid'),
+    dailyTitle: $('dailyTitle'),
+    dailySub: $('dailySub'),
+    dailyList: $('dailyList'),
+    signTitle: $('signTitle'),
+    signProgress: $('signProgress'),
+    signStatus: $('signStatus'),
+    signGrid: $('signGrid'),
+    signLegend: $('signLegend'),
+    signBtn: $('signBtn'),
+
+    /* --- M7 邀请 / 装饰 --- */
+    tabInvite: $('tabInvite'),
+    tabDecor: $('tabDecor'),
+    panelInvite: $('panelInvite'),
+    panelDecor: $('panelDecor'),
+    inviteEyebrow: $('inviteEyebrow'),
+    inviteTitle: $('inviteTitle'),
+    inviteCountBadge: $('inviteCountBadge'),
+    inviteCountText: $('inviteCountText'),
+    inviteShareHint: $('inviteShareHint'),
+    inviteMyCodeLabel: $('inviteMyCodeLabel'),
+    myInviteCode: $('myInviteCode'),
+    copyInviteBtn: $('copyInviteBtn'),
+    inviteBindLabel: $('inviteBindLabel'),
+    inviteInput: $('inviteInput'),
+    bindInviteBtn: $('bindInviteBtn'),
+    inviteBindHint: $('inviteBindHint'),
+    inviteBoundRow: $('inviteBoundRow'),
+    inviteBoundLabel: $('inviteBoundLabel'),
+    inviteBoundCode: $('inviteBoundCode'),
+    inviteBackendNote: $('inviteBackendNote'),
+
+    decorEyebrow: $('decorEyebrow'),
+    decorTitle: $('decorTitle'),
+    decorStarsValue: $('decorStarsValue'),
+    decorBonusNote: $('decorBonusNote'),
+    decorBonusLine: $('decorBonusLine'),
+    decorPreviewTitle: $('decorPreviewTitle'),
+    decorPreview: $('decorPreview'),
+    decorList: $('decorList')
+  };
+
+  const TINTS = {
+    1: '#F1F8E8', 2: '#FFF0F2', 3: '#F4F1E8', 4: '#FFF3E2',
+    5: '#FFF7DA', 6: '#FFF2D5', 7: '#EDF6E6', 8: '#FFEFE0',
+    9: '#FDEBF0', 10: '#F5EFE5', 11: '#F0EDF8', 12: '#FFF3D2'
+  };
+
+  /* 顾客立绘占位配色：大号 emoji + 渐变卡片 */
+  const CUSTOMER_PALETTES = {
+    xiaocheng: ['#FFE3EC', '#FFC1D5'],
+    shenxubai: ['#E4EFFA', '#C2D9F2'],
+    guzhixing: ['#EDE7FB', '#D5C6F4'],
+    luchen:    ['#E9F2DF', '#C9E2B3'],
+    wuming:    ['#F8E9D8', '#EAC8A6']
+  };
+  const FALLBACK_PALETTE = ['#FFF1E0', '#FFE0BF'];
+
+  let locale = readLang();
+  CONFIG.setLocale(locale);
+
+  let appliedLocale = null;
+  let chainSig = '';
+  let orderSig = '';
+  let toastTimer = 0;
+  let lastSaveTs = 0;
+  let saveFailed = false;
+  let modalOpen = false;
+  let lastFocused = null;
+  let loopTimer = 0;
+
+  let storyOpen = false;
+  let storyDef = null;
+  let storyIndex = 0;
+
+  let offlineOpen = false;
+  let convertOpen = false;
+  let convertIndex = -1;
+  let fakeAdOpen = false;
+  let fakeAdTimer = 0;
+  let fakeAdTotal = 2;
+  let activeTab = 'merge';
+  let tasksDayStamp = '';
+  let tutorialShownStep = -1;
+  let tutorialTargetEl = null;
+
+  /* M8：每步引导对应的页签与目标元素 */
+  const TUTORIAL_TABS = {
+    0: 'merge', 1: 'merge', 2: 'merge', 3: 'merge',
+    4: 'customers', 5: 'favor', 6: 'staff', 7: 'shop', 8: 'tasks'
+  };
+
+  /* M4 好感剧情弹窗 / 队列 */
+  let favorOpen = false;
+  let favorQueue = [];
+  let favorCurrent = null;
+  let favorIndex = 0;
+  let favorSig = '';
+
+  /* ---------------- 语言 ---------------- */
+  function readLang() {
+    try {
+      const v = window.localStorage.getItem(CONFIG.LangKey);
+      if (v === 'en' || v === 'zh') return v;
+    } catch (err) { /* ignore */ }
+    return CONFIG.DefaultLocale;
+  }
+
+  function persistLang(value) {
+    try { window.localStorage.setItem(CONFIG.LangKey, value); } catch (err) { /* ignore */ }
+  }
+
+  function t(key, vars) {
+    return CONFIG.t(key, vars, locale);
+  }
+
+  function nameOf(level) {
+    const item = CONFIG.ItemAt(level);
+    return item ? CONFIG.itemName(item, locale) : '';
+  }
+
+  function fmt(n) {
+    return CONFIG.formatNumber(n, locale);
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function timeLabel(ts) {
+    const d = new Date(ts);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  /* ---------------- 静态文案 ---------------- */
+  function applyStaticText() {
+    appliedLocale = locale;
+    document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+    document.title = t('appTitle');
+
+    els.appTitle.textContent = t('appTitle');
+    els.appTagline.textContent = t('appTagline');
+    els.langBtn.textContent = t('langButton');
+    els.langBtn.setAttribute('aria-label', locale === 'zh' ? 'Switch to English' : '切换为中文');
+
+    els.energyLabel.textContent = '⚡ ' + t('energy');
+    els.healLabel.textContent = '💗 ' + t('heal');
+    els.bestLabel.textContent = '🏆 ' + t('bestLevel');
+    els.healSub.textContent = t('healSub');
+
+    els.boardEyebrow.textContent = t('boardEyebrow');
+    els.boardTitle.textContent = t('boardTitle');
+    els.chainTitle.textContent = t('chainTitle');
+    els.staffEyebrow.textContent = t('staffEyebrow');
+    els.staffTitle.textContent = t('staffTitle');
+    if (els.shopEyebrow) els.shopEyebrow.textContent = t('shopPanelEyebrow');
+    if (els.shopPanelTitle) els.shopPanelTitle.textContent = t('shopPanelTitle');
+    if (els.shopTitleLabel) els.shopTitleLabel.textContent = t('shopTitleLabel');
+    if (els.shopExpLabel) els.shopExpLabel.textContent = t('shopExpLabel');
+    if (els.exchangeTitle) els.exchangeTitle.textContent = t('exchangeTitle');
+    if (els.exchangeBtn) els.exchangeBtn.textContent = t('exchangeButton');
+    els.customerEyebrow.textContent = t('customerEyebrow');
+    els.customerTitle.textContent = t('customerTitle');
+    if (els.heartsChip) els.heartsChip.setAttribute('aria-label', t('heartsLabel'));
+    if (els.starsChip) els.starsChip.setAttribute('aria-label', t('starsLabel'));
+    if (els.ticketsChip) els.ticketsChip.setAttribute('aria-label', t('ticketsLabel'));
+
+    if (els.favorEyebrow) els.favorEyebrow.textContent = t('favorEyebrow');
+    if (els.favorTitle) els.favorTitle.textContent = t('favorTitle');
+    if (els.favorModalPrev) els.favorModalPrev.textContent = t('storyPrev');
+
+    els.resetBtn.textContent = t('resetButton');
+    els.modalTitle.textContent = t('resetTitle');
+    els.modalBody.textContent = t('resetBody');
+    els.modalCancel.textContent = t('cancel');
+    els.modalConfirm.textContent = t('confirmReset');
+    els.storyPrev.textContent = t('storyPrev');
+    /* 弹窗未打开时重置默认文案，语言切换后不留旧语言残留（打开时会按当前语言重设） */
+    if (!els.storyModal.classList.contains('open')) {
+      els.storyTitle.textContent = '';
+      els.storyNext.textContent = t('storyNext');
+    }
+    if (!els.favorModal.classList.contains('open')) {
+      els.favorModalTitle.textContent = '';
+      els.favorModalNext.textContent = t('storyNext');
+    }
+    els.offlineTitle.textContent = t('offlineTitle');
+    els.offlineCollect.textContent = t('offlineCollect');
+    if (els.offlineDoubleBtn) els.offlineDoubleBtn.textContent = t('offlineAdDouble');
+    if (els.rescueLabel) els.rescueLabel.textContent = t('rescueButton');
+    if (els.rescueSub) els.rescueSub.textContent = t('rescueSub');
+    if (els.convertTitle) els.convertTitle.textContent = t('convertChoiceTitle');
+    if (els.convertCancel) els.convertCancel.textContent = t('cancel');
+    if (els.convertNormal) els.convertNormal.textContent = t('convertNormal', { heal: fmt(CONFIG.TopConvertHeal) });
+    if (els.convertAd) els.convertAd.textContent = t('convertAdDouble', {
+      heal: fmt(CONFIG.TopConvertHeal * (CONFIG.AdConvertMultiplier || 2))
+    });
+    if (els.fakeAdTitle) els.fakeAdTitle.textContent = t('fakeAdTitle');
+    if (els.fakeAdNote) els.fakeAdNote.textContent = t('fakeAdNote');
+    if (els.fakeAdSponsor) els.fakeAdSponsor.textContent = t('fakeAdSponsor');
+
+    /* M6 任务页静态文案 / M8 统一导航 */
+    if (els.tabMerge) els.tabMerge.textContent = t('tabMerge');
+    if (els.tabStaff) els.tabStaff.textContent = t('tabStaff');
+    if (els.tabCustomers) els.tabCustomers.textContent = t('tabCustomers');
+    if (els.tabFavor) els.tabFavor.textContent = t('tabFavor');
+    if (els.tabShop) els.tabShop.textContent = t('tabShop');
+    if (els.tabTasks) els.tabTasks.textContent = t('tabTasks');
+    if (els.taskEyebrow) els.taskEyebrow.textContent = t('taskEyebrow');
+    if (els.taskTitle) els.taskTitle.textContent = t('taskTitle');
+    if (els.achTitle) els.achTitle.textContent = t('achTitle');
+    if (els.dailyTitle) els.dailyTitle.textContent = t('dailyTitle');
+    if (els.dailySub) els.dailySub.textContent = t('dailySub');
+    if (els.signTitle) els.signTitle.textContent = t('signTitle');
+    if (els.signLegend) els.signLegend.textContent = t('signLegend');
+    if (els.favorTicketsChip) els.favorTicketsChip.setAttribute('aria-label', t('favorTicketsLabel'));
+
+    /* M7 邀请 / 装饰静态文案 */
+    if (els.tabInvite) els.tabInvite.textContent = t('tabInvite');
+    if (els.tabDecor) els.tabDecor.textContent = t('tabDecor');
+    if (els.inviteEyebrow) els.inviteEyebrow.textContent = t('inviteEyebrow');
+    if (els.inviteTitle) els.inviteTitle.textContent = t('inviteTitle');
+    if (els.inviteMyCodeLabel) els.inviteMyCodeLabel.textContent = t('inviteMyCode');
+    if (els.copyInviteBtn) els.copyInviteBtn.textContent = t('inviteCopy');
+    if (els.inviteBindLabel) els.inviteBindLabel.textContent = t('inviteBindLabel');
+    if (els.bindInviteBtn) els.bindInviteBtn.textContent = t('inviteBindBtn');
+    if (els.inviteShareHint) els.inviteShareHint.textContent = t('inviteShareHint');
+    if (els.inviteBackendNote) els.inviteBackendNote.textContent = t('inviteBackendNote');
+    if (els.decorEyebrow) els.decorEyebrow.textContent = t('decorEyebrow');
+    if (els.decorTitle) els.decorTitle.textContent = t('decorTitle');
+    if (els.decorBonusNote) els.decorBonusNote.textContent = t('decorBonusNote');
+    if (els.decorPreviewTitle) els.decorPreviewTitle.textContent = t('decorPreviewTitle');
+    if (storyOpen) renderStory();
+    if (favorOpen) renderFavorStory();
+
+    chainSig = '';
+    updateSaveLabel();
+  }
+
+  /* ---------------- 棋盘 ---------------- */
+  function buildBoard() {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < CONFIG.BoardSize; i++) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'cell';
+      cell.dataset.idx = String(i);
+      cell.setAttribute('role', 'gridcell');
+      cell.setAttribute('aria-label', '');
+      frag.appendChild(cell);
+    }
+    els.board.innerHTML = '';
+    els.board.appendChild(frag);
+  }
+
+  function cellAt(index) {
+    return els.board.querySelector('.cell[data-idx="' + index + '"]');
+  }
+
+  function renderBoard() {
+    const s = game.state;
+    const selectedItem = s.selected >= 0 ? s.items[s.selected] : null;
+
+    for (let i = 0; i < CONFIG.BoardSize; i++) {
+      const cell = els.board.children[i];
+      if (!cell) continue;
+      const item = s.items[i];
+      const locked = i >= s.unlocked;
+      const signature = locked ? 'lock' : (item ? 'item-' + item.level : 'empty');
+
+      if (cell.dataset.sig !== signature + '|' + locale) {
+        if (locked) {
+          cell.innerHTML = '<span class="lock-icon" aria-hidden="true">🔒</span>';
+        } else if (item) {
+          const chain = CONFIG.ItemAt(item.level);
+          const name = chain ? CONFIG.itemName(chain, locale) : '';
+          cell.innerHTML =
+            '<span class="item-emoji" aria-hidden="true">' + (chain ? chain.icon : '') + '</span>' +
+            '<span class="item-name">' + name + '</span>' +
+            '<span class="item-level">' + t('levelShort', { level: item.level }) + '</span>';
+          cell.style.setProperty('--tint', TINTS[item.level] || '#FFFBF6');
+        } else {
+          cell.innerHTML = '';
+          cell.style.removeProperty('--tint');
+        }
+        cell.dataset.sig = signature + '|' + locale;
+      }
+
+      if (!item) cell.style.removeProperty('--tint');
+
+      let label;
+      if (locked) label = t('cellLocked');
+      else if (item) label = nameOf(item.level) + ' · Lv.' + item.level;
+      else label = t('cellEmpty');
+
+      cell.setAttribute('aria-label', label);
+      cell.setAttribute('aria-disabled', locked ? 'true' : 'false');
+      cell.setAttribute('aria-pressed', s.selected === i ? 'true' : 'false');
+      cell.title = label;
+
+      cell.classList.toggle('locked', locked);
+      cell.classList.toggle('empty', !locked && !item);
+      cell.classList.toggle('selected', s.selected === i);
+      cell.classList.toggle(
+        'match',
+        !!(selectedItem && item && i !== s.selected &&
+           item.level === selectedItem.level && item.level < CONFIG.MaxLevel)
+      );
+    }
+  }
+
+  /* ---------------- 数值 / 按钮 ---------------- */
+  function updateStats() {
+    const s = game.state;
+    const interval = CONFIG.EnergyRegenSeconds * 1000;
+
+    const maxEnergy = game.maxEnergy();
+    els.energyValue.textContent = String(s.energy);
+    els.energyMax.textContent = String(maxEnergy);
+    els.healValue.textContent = fmt(s.heal);
+    els.bestLevel.textContent = String(s.maxLevel);
+    els.bestSub.textContent = nameOf(s.maxLevel);
+
+    let ratio = s.energy / maxEnergy;
+    if (s.energy < maxEnergy) {
+      ratio = (s.energy + Math.min(1, s.energyAccMs / interval)) / maxEnergy;
+    }
+    els.energyMeter.style.width = Math.min(100, Math.max(0, ratio * 100)).toFixed(2) + '%';
+
+    const next = game.secondsToNextEnergy();
+    els.energyNext.textContent = next === null ? t('energyFull') : t('energyNext', { s: next });
+
+    els.shopLevel.textContent = t('shopLevelLine', { level: s.shopLevel });
+    if (els.shopTitle) els.shopTitle.textContent = game.shopTitle();
+    if (s.shopLevel >= CONFIG.MaxShopLevel) {
+      els.shopExpText.textContent = t('shopMax');
+      els.shopExpMeter.style.width = '100%';
+    } else {
+      const need = CONFIG.shopExpToNext(s.shopLevel);
+      els.shopExpText.textContent = t('shopExpText', { exp: s.shopExp, next: need });
+      const expRatio = need > 0 ? s.shopExp / need : 0;
+      els.shopExpMeter.style.width = Math.min(100, Math.max(0, expRatio * 100)).toFixed(2) + '%';
+    }
+
+    els.boardFree.textContent = t('boardFree', { free: game.freeCells() });
+    els.boardUnlocked.textContent = t('boardUnlocked', {
+      unlocked: s.unlocked,
+      total: CONFIG.BoardSize
+    });
+  }
+
+  /* ---------------- M5 小屋等级面板 / 兑换体力 ---------------- */
+  function renderShop() {
+    if (!els.shopPanelExpValue) return;
+    const s = game.state;
+    const maxed = s.shopLevel >= CONFIG.MaxShopLevel;
+    const title = game.shopTitle();
+
+    if (els.shopPanelLevel) {
+      els.shopPanelLevel.textContent = t('shopLevelBadge', { level: s.shopLevel });
+    }
+    if (els.shopPanelTitleValue) els.shopPanelTitleValue.textContent = title;
+
+    if (maxed) {
+      els.shopPanelExpValue.textContent = t('shopMax');
+      els.shopPanelMeter.style.width = '100%';
+    } else {
+      const need = CONFIG.shopExpToNext(s.shopLevel);
+      els.shopPanelExpValue.textContent = t('shopExpText', { exp: s.shopExp, next: need });
+      const ratio = need > 0 ? s.shopExp / need : 0;
+      els.shopPanelMeter.style.width =
+        Math.min(100, Math.max(0, ratio * 100)).toFixed(2) + '%';
+    }
+
+    const price = game.exchangePrice();
+    if (els.exchangePrice) {
+      els.exchangePrice.textContent = t('exchangePriceLine', {
+        cost: fmt(price),
+        gain: CONFIG.HealToEnergyGain
+      });
+    }
+    if (els.exchangeToday) {
+      els.exchangeToday.textContent = t('exchangeToday', { n: s.exchangeCount || 0 });
+    }
+    if (els.exchangeBtn) {
+      const affordable = s.heal >= price;
+      els.exchangeBtn.classList.toggle('is-disabled', !affordable);
+      els.exchangeBtn.setAttribute('aria-disabled', affordable ? 'false' : 'true');
+      els.exchangeBtn.title = affordable
+        ? t('exchangePriceLine', { cost: fmt(price), gain: CONFIG.HealToEnergyGain })
+        : t('exchangeNoHeal', { cost: fmt(price) });
+    }
+
+    if (els.shopCellsText) {
+      els.shopCellsText.textContent = t('shopCellsText', {
+        unlocked: s.unlocked,
+        total: CONFIG.BoardSize
+      });
+    }
+    if (els.shopCellsNext) {
+      const delta = game.shopNextCellDelta();
+      let note;
+      let full = false;
+      if (!delta) {
+        note = t('shopCellMax');
+      } else if (s.unlocked >= CONFIG.BoardSize) {
+        note = t('shopCellFull', { n: delta });
+        full = true;
+      } else {
+        note = t('shopCellNext', { n: delta });
+      }
+      els.shopCellsNext.textContent = note;
+      els.shopCellsNext.classList.toggle('full', full);
+    }
+  }
+
+  function updateActions() {
+    const s = game.state;
+    const cost = game.nextUnlockCost();
+
+    if (cost === null) {
+      els.unlockLabel.textContent = t('unlockAll');
+      els.unlockCost.textContent = t('boardUnlocked', { unlocked: CONFIG.BoardSize, total: CONFIG.BoardSize });
+      els.unlockBtn.classList.add('is-disabled');
+      els.unlockBtn.setAttribute('aria-disabled', 'true');
+      els.unlockBtn.title = '';
+    } else {
+      els.unlockLabel.textContent = t('unlockButton');
+      els.unlockCost.textContent = fmt(cost) + ' ' + t('healUnit');
+      const affordable = s.heal >= cost;
+      els.unlockBtn.classList.toggle('is-disabled', !affordable);
+      els.unlockBtn.setAttribute('aria-disabled', affordable ? 'false' : 'true');
+      els.unlockBtn.title = affordable
+        ? t('unlockButton') + ' · −' + fmt(cost)
+        : t('unlockNeed', { cost: fmt(cost) });
+    }
+
+    const ad = game.getAdState(Date.now(), 'energy');
+    els.adLabel.textContent = '▶ ' + t('adButton');
+    const remaining = t('adRemaining', { left: ad.remainingToday, limit: ad.limit });
+    if (ad.reason === 'daily') {
+      els.adSub.textContent = t('adEnergyLimit');
+    } else if (ad.reason === 'cooldown') {
+      els.adSub.textContent = remaining + ' · ' + t('adCooldown', { s: ad.cooldownSeconds });
+    } else if (ad.reason === 'full') {
+      els.adSub.textContent = t('adFull') + ' · ' + remaining;
+    } else {
+      els.adSub.textContent = remaining;
+    }
+    els.adBtn.classList.toggle('is-disabled', !ad.canWatch);
+    els.adBtn.setAttribute('aria-disabled', ad.canWatch ? 'false' : 'true');
+    els.adBtn.title = t('adToday', { used: ad.used, limit: ad.limit }) +
+      ' · 🎟️ ' + ad.tickets + '/' + ad.ticketCap +
+      (ad.cooldownMs > 0 ? ' · ' + t('adCooldown', { s: ad.cooldownSeconds }) : '');
+
+    if (els.rescueBtn) {
+      const rescue = game.getAdState(Date.now(), 'rescue');
+      const showRescue = rescue.freeCells <= (CONFIG.RescueFreeCellThreshold || 1);
+      els.rescueBtn.hidden = !showRescue;
+      if (showRescue) {
+        const used = rescue.reason === 'session';
+        els.rescueLabel.textContent = used ? t('rescueUsed') : t('rescueButton');
+        els.rescueSub.textContent = used ? t('adRescueUsed') : t('rescueSub');
+        els.rescueBtn.classList.toggle('is-disabled', !rescue.canWatch);
+        els.rescueBtn.setAttribute('aria-disabled', rescue.canWatch ? 'false' : 'true');
+        els.rescueBtn.title = used ? t('adRescueUsed') : t('rescueSub');
+      }
+    }
+  }
+
+  function updateHint() {
+    const s = game.state;
+    const selectedItem = s.selected >= 0 ? s.items[s.selected] : null;
+    let text;
+    let alert = false;
+
+    if (game.freeCells() === 0) {
+      text = t('hintFull');
+      alert = true;
+    } else if (selectedItem) {
+      text = t('hintSelected', { name: nameOf(selectedItem.level) });
+    } else if (hasTopItem()) {
+      text = t('hintTop', { heal: fmt(CONFIG.TopConvertHeal) });
+    } else if (s.energy <= 2) {
+      text = t('hintEnergyLow');
+    } else {
+      text = t('hintIdle');
+    }
+
+    els.hint.textContent = text;
+    els.hint.classList.toggle('alert', alert);
+  }
+
+  function hasTopItem() {
+    const items = game.state.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i] && items[i].level >= CONFIG.MaxLevel) return true;
+    }
+    return false;
+  }
+
+  function renderChain() {
+    const found = game.state.maxLevel;
+    const sig = locale + '|' + found;
+    if (sig === chainSig) return;
+    chainSig = sig;
+
+    const html = CONFIG.Chain.map(function (item) {
+      const seen = item.level <= found;
+      const name = seen ? CONFIG.itemName(item, locale) : t('chainLocked');
+      return '<div class="chain-chip' + (seen ? '' : ' locked') + '" title="' + name + '">' +
+        '<span class="chain-emoji" aria-hidden="true">' + (seen ? item.icon : '？') + '</span>' +
+        '<span class="chain-name">' + name + '</span>' +
+        '<span class="chain-level">Lv.' + item.level + '</span>' +
+        '</div>';
+    }).join('');
+
+    els.chainList.innerHTML = html;
+    els.chainFound.textContent = t('chainProgress', {
+      found: found,
+      total: CONFIG.MaxLevel
+    });
+  }
+
+  /* ---------------- 员工面板 ---------------- */
+  function staffName(def) {
+    return locale === 'en' ? (def.nameEn || def.name) : def.name;
+  }
+
+  function staffDesc(def) {
+    return locale === 'en' ? (def.descEn || def.desc) : def.desc;
+  }
+
+  function staffStory(def) {
+    const pages = locale === 'en' ? (def.storyEn || def.story) : def.story;
+    return pages || [];
+  }
+
+  function renderStaff() {
+    const s = game.state;
+    const cards = CONFIG.StaffDefs.map(function (def) {
+      const hired = !!(s.staff && s.staff[def.id]);
+      const levelOk = s.shopLevel >= def.unlockLevel;
+      const canSlow = !hired && levelOk && s.heal >= def.costHeal;
+      const canFast = !hired && s.heal >= def.fastHeal;
+      const ratio = Math.min(1, s.heal / def.costHeal);
+
+      let meta;
+      if (hired) {
+        meta = '';
+      } else {
+        meta = t('staffUnlockAt', { level: def.unlockLevel }) + ' · ' +
+          t('staffCostHeal', { cost: fmt(def.costHeal) });
+      }
+
+      const tag = hired ? t('staffOnDuty') : t('staffVacant');
+
+      let actions = '';
+      if (!hired) {
+        const slowHint = levelOk
+          ? t('staffProgress', { have: fmt(s.heal), need: fmt(def.costHeal) })
+          : t('staffNeedLevel', { level: def.unlockLevel });
+        actions =
+          '<div class="staff-actions">' +
+            '<button type="button" class="staff-btn slow" data-staff="' + def.id + '" data-mode="slow"' +
+              (canSlow ? '' : ' disabled') + ' title="' + slowHint + '">' +
+              t('staffHire') + ' · −' + fmt(def.costHeal) +
+            '</button>' +
+            '<button type="button" class="staff-btn fast" data-staff="' + def.id + '" data-mode="fast"' +
+              (canFast ? '' : ' disabled') + ' title="' + t('staffFastHire') + ' · −' + fmt(def.fastHeal) + '">' +
+              t('staffFastHire') + ' · −' + fmt(def.fastHeal) +
+            '</button>' +
+            '<button type="button" class="staff-btn ticket" data-staff="' + def.id + '" data-mode="ticket">' +
+              t('staffTicketHire') + ' · ' + t('staffComingSoon') +
+            '</button>' +
+          '</div>';
+      }
+
+      const progress = hired ? '' :
+        '<div class="staff-progress" aria-hidden="true"><i style="width:' +
+          (ratio * 100).toFixed(1) + '%"></i></div>';
+
+      return '<article class="staff-item' + (hired ? ' hired' : '') + '">' +
+        '<div class="staff-avatar" aria-hidden="true">' + (hired ? def.icon : '❔') + '</div>' +
+        '<div class="staff-main">' +
+          '<div class="staff-name-row"><strong>' + staffName(def) + '</strong>' +
+            '<span class="staff-tag">' + tag + '</span></div>' +
+          '<p class="staff-desc">' + staffDesc(def) + '</p>' +
+          (meta ? '<div class="staff-meta">' + meta + '</div>' : '') +
+          progress +
+        '</div>' +
+        actions +
+      '</article>';
+    }).join('');
+
+    els.staffList.innerHTML = cards;
+    els.staffFound.textContent = t('staffFound', {
+      hired: game.hiredStaffCount(),
+      total: CONFIG.StaffDefs.length
+    });
+  }
+
+  /* ---------------- 顾客订单面板 ---------------- */
+  function customerName(def) {
+    return locale === 'en' ? (def.nameEn || def.name) : def.name;
+  }
+
+  function customerGreet(def, level) {
+    const raw = locale === 'en' ? (def.greetEn || def.greet) : def.greet;
+    return raw.split('%s').join(nameOf(level));
+  }
+
+  function customerThanks(def) {
+    return locale === 'en' ? (def.thanksEn || def.thanks) : def.thanks;
+  }
+
+  function paletteOf(id) {
+    return CUSTOMER_PALETTES[id] || FALLBACK_PALETTE;
+  }
+
+  function paletteStyle(id) {
+    const pal = paletteOf(id);
+    return '--c1:' + pal[0] + ';--c2:' + pal[1];
+  }
+
+  /* 立绘占位：有 portrait 图就用图，否则大号 emoji + 渐变卡 */
+  function portraitHtml(def, extraClass) {
+    const cls = 'favor-portrait' + (extraClass ? ' ' + extraClass : '');
+    const style = paletteStyle(def.id);
+    if (def.portrait) {
+      return '<span class="' + cls + '" style="' + style + '">' +
+        '<img class="portrait-img" src="' + def.portrait + '" alt="" />' +
+        '</span>';
+    }
+    return '<span class="' + cls + '" style="' + style + '">' +
+      '<span class="portrait-emoji" aria-hidden="true">' + def.icon + '</span>' +
+      '</span>';
+  }
+
+  function favorStoryPages(def, level) {
+    return CONFIG.FavorStoryAt(def.id, level, locale);
+  }
+
+  function favorRewardText(levelDef) {
+    if (!levelDef) return '';
+    const parts = [];
+    if (levelDef.heal) parts.push(t('favorRewardHeal', { n: fmt(levelDef.heal) }));
+    if (levelDef.tickets) {
+      const key = levelDef.tickets > 1 ? 'favorRewardTicketPlural' : 'favorRewardTicket';
+      parts.push(t(key, { n: levelDef.tickets }));
+    }
+    if (levelDef.energyCap) parts.push(t('favorRewardEnergy', { n: levelDef.energyCap }));
+    return parts.join(' · ');
+  }
+
+  /* ---------------- 顾客档案 / 好感面板 ---------------- */
+  function renderFavor() {
+    if (!els.favorList) return;
+
+    const s = game.state;
+    const ids = CONFIG.Customers.map(function (d) { return d.id; });
+    let found = 0;
+    let total = 0;
+    const storySig = ids.map(function (id) {
+      const prog = game.favorProgressOf(id);
+      found += prog.level;
+      return id + ':' + prog.level + ':' + prog.points;
+    }).join('|');
+    total = ids.length * CONFIG.FavorLevelThresholds.length;
+
+    if (els.favorCount) {
+      els.favorCount.textContent = t('favorCount', { found: found, total: total });
+    }
+
+    const sig = locale + '|' + storySig + '|' + s.favorLevel;
+    if (sig === favorSig) return;
+    favorSig = sig;
+
+    const html = CONFIG.Customers.map(function (def) {
+      const prog = game.favorProgressOf(def.id);
+      const hearts = '❤'.repeat(prog.level) + '♡'.repeat(prog.maxLevel - prog.level);
+      const progressText = prog.nextNeed === null
+        ? t('favorMax')
+        : t('favorProgress', { have: prog.points, need: prog.nextNeed });
+      const nextText = prog.nextNeed === null
+        ? ''
+        : t('favorNext', { n: Math.max(0, prog.nextNeed - prog.points), level: prog.nextLevel });
+
+      const storyButtons = [];
+      for (let lv = 1; lv <= prog.maxLevel; lv++) {
+        const unlocked = lv <= prog.level;
+        storyButtons.push(
+          '<button type="button" class="favor-story-btn' + (unlocked ? ' unlocked' : '') + '"' +
+            ' data-favor-story="' + def.id + '" data-favor-level="' + lv + '"' +
+            (unlocked ? '' : ' disabled') + '>' +
+            '<span class="favor-story-lv">' + t('favorStory', { level: lv }) + '</span>' +
+            '<span class="favor-story-state">' +
+              (unlocked ? t('favorReplay') : '🔒 ' + t('favorLocked')) +
+            '</span>' +
+          '</button>'
+        );
+      }
+
+      return '<article class="favor-item" data-customer="' + def.id + '">' +
+        '<div class="favor-portrait-wrap">' +
+          portraitHtml(def, 'favor-portrait-lg') +
+          '<span class="favor-level-badge">Lv.' + prog.level + '</span>' +
+        '</div>' +
+        '<div class="favor-main">' +
+          '<div class="favor-name-row">' +
+            '<strong>' + customerName(def) + '</strong>' +
+            '<span class="favor-hearts" aria-label="' + t('favorHearts', { n: prog.level }) + '">' +
+              hearts + '</span>' +
+          '</div>' +
+          '<div class="favor-meter" aria-hidden="true"><i style="width:' +
+            (prog.ratio * 100).toFixed(1) + '%"></i></div>' +
+          '<div class="favor-progress-row">' +
+            '<span class="favor-progress-text">' + progressText + '</span>' +
+            '<span class="favor-next-text">' + nextText + '</span>' +
+          '</div>' +
+          '<div class="favor-story-row">' + storyButtons.join('') + '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    els.favorList.innerHTML = html;
+  }
+
+  function clockLabel(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return pad2(m) + ':' + pad2(r);
+  }
+
+  function orderRemainSeconds(order) {
+    return Math.max(0, Math.ceil((order.expiresAt - Date.now()) / 1000));
+  }
+
+  function orderCardHtml(order, index) {
+    const def = CONFIG.CustomerById[order.customerId];
+    if (!def) return '';
+    const chain = CONFIG.ItemAt(order.level);
+    const have = game.countItemsAtLevel(order.level);
+    const ready = have >= order.count;
+    const favor = game.favorLevelOf(order.customerId);
+
+    const badges =
+      (order.urgent ? '<span class="order-badge urgent">' + t('orderUrgent') + '</span>' : '') +
+      (order.big ? '<span class="order-badge big">' + t('orderBig') + '</span>' : '');
+
+    return '<article class="order-item' + (order.urgent ? ' urgent' : '') + '"' +
+        ' data-order-index="' + index + '">' +
+      '<div class="order-top">' +
+        '<div class="order-avatar" style="' + paletteStyle(def.id) + '" aria-hidden="true">' +
+          (def.portrait
+            ? '<img class="order-avatar-img" src="' + def.portrait + '" alt="" />'
+            : def.icon) +
+        '</div>' +
+        '<div class="order-person">' +
+          '<div class="order-name-row">' +
+            '<strong>' + customerName(def) + '</strong>' +
+            '<span class="order-favor" title="' + t('orderFavor', { level: favor }) + '">' +
+              t('orderFavorShort', { n: favor }) + '</span>' +
+            badges +
+          '</div>' +
+          '<div class="order-time' + (order.urgent ? ' urgent' : '') + '">' +
+            t('orderTimeLeft', { time: clockLabel(orderRemainSeconds(order)) }) +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="order-greet">' + customerGreet(def, order.level) + '</p>' +
+      '<div class="order-demand">' +
+        '<span class="order-demand-icon" aria-hidden="true">' + (chain ? chain.icon : '') + '</span>' +
+        '<span class="order-demand-text">' +
+          t('orderDemand', { count: order.count, name: nameOf(order.level) }) +
+        '</span>' +
+        '<span class="order-demand-level">Lv.' + order.level + '</span>' +
+      '</div>' +
+      '<div class="order-foot">' +
+        '<span class="order-stock' + (ready ? ' ready' : '') + '" data-stock="' + index + '">' +
+          (ready ? t('orderReady') : t('orderMissing', { n: order.count - have })) +
+        '</span>' +
+        '<button type="button" class="order-btn" data-deliver="' + index + '"' +
+          (ready ? '' : ' disabled') + '>' + t('orderDeliver') + '</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function emptyOrderHtml() {
+    return '<div class="order-item empty">' +
+      '<div class="order-empty-icon" aria-hidden="true">🫖</div>' +
+      '<p class="order-empty-text">' + t('orderEmpty') + '</p>' +
+      '<p class="order-empty-hint">' + t('orderEmptyHint') + '</p>' +
+    '</div>';
+  }
+
+  function lockedOrderHtml() {
+    return '<div class="order-item locked">' +
+      '<span class="order-lock-icon" aria-hidden="true">🔒</span>' +
+      '<span class="order-lock-text">' + t('orderSlotLocked') + '</span>' +
+    '</div>';
+  }
+
+  function renderOrders() {
+    const s = game.state;
+    const slots = game.orderSlots();
+    const favorSig = CONFIG.Customers.map(function (def) {
+      return game.favorLevelOf(def.id);
+    }).join(',');
+
+    if (els.heartsValue) els.heartsValue.textContent = fmt(s.hearts);
+    if (els.starsValue) els.starsValue.textContent = fmt(s.stars);
+    if (els.ticketsValue) els.ticketsValue.textContent = fmt(s.tickets || 0);
+
+    if (!els.orderList) return;
+
+    const sig = locale + '|' + slots + '|' + s.hearts + '|' + s.stars + '|' + (s.tickets || 0) + '|' + favorSig + '|' +
+      s.orders.map(function (o) {
+        return o.id + ':' + o.level + ':' + o.count + ':' + (o.urgent ? 1 : 0) + ':' + (o.big ? 1 : 0);
+      }).join(',');
+
+    if (sig !== orderSig) {
+      orderSig = sig;
+      const total = Math.max(slots, s.orders.length);
+      let html = '';
+      for (let i = 0; i < total; i++) {
+        const order = s.orders[i];
+        if (order) html += orderCardHtml(order, i);
+        else if (i < slots) html += emptyOrderHtml();
+      }
+      if (slots < CONFIG.OrderSlots) html += lockedOrderHtml();
+      els.orderList.innerHTML = html;
+    }
+
+    updateOrdersLive();
+  }
+
+  /* 每 tick 只更新倒计时 / 存量 / 按钮，避免整块重建 */
+  function updateOrdersLive() {
+    const s = game.state;
+    if (els.heartsValue) els.heartsValue.textContent = fmt(s.hearts);
+    if (els.starsValue) els.starsValue.textContent = fmt(s.stars);
+    if (els.ticketsValue) els.ticketsValue.textContent = fmt(s.tickets || 0);
+    if (!els.orderList) return;
+
+    const cards = els.orderList.querySelectorAll('[data-order-index]');
+    for (let c = 0; c < cards.length; c++) {
+      const card = cards[c];
+      const index = Number(card.dataset.orderIndex);
+      const order = s.orders[index];
+      if (!order) continue;
+
+      const timeEl = card.querySelector('.order-time');
+      if (timeEl) {
+        timeEl.textContent = t('orderTimeLeft', {
+          time: clockLabel(orderRemainSeconds(order))
+        });
+        timeEl.classList.toggle('urgent', !!order.urgent);
+      }
+
+      const have = game.countItemsAtLevel(order.level);
+      const ready = have >= order.count;
+      const stockEl = card.querySelector('[data-stock="' + index + '"]');
+      if (stockEl) {
+        stockEl.textContent = ready ? t('orderReady') : t('orderMissing', { n: order.count - have });
+        stockEl.classList.toggle('ready', ready);
+      }
+      const btn = card.querySelector('button[data-deliver="' + index + '"]');
+      if (btn) btn.disabled = !ready;
+    }
+  }
+
+  /* ---------------- 存档提示 ---------------- */
+  function updateSaveLabel() {
+    if (!game.storageAvailable || saveFailed) {
+      els.saveState.textContent = t('saveUnavailable');
+      els.saveDot.classList.add('error');
+      return;
+    }
+    els.saveDot.classList.remove('error');
+    els.saveState.textContent = lastSaveTs
+      ? t('saveOk', { time: timeLabel(lastSaveTs) })
+      : t('autoSaveNote');
+  }
+
+  /* ---------------- 动效 ---------------- */
+  function restartClass(cell, cls, duration) {
+    if (!cell) return;
+    cell.classList.remove(cls);
+    // 触发 reflow 以便重复播放
+    void cell.offsetWidth;
+    cell.classList.add(cls);
+    if (cell._animTimer) window.clearTimeout(cell._animTimer);
+    cell._animTimer = window.setTimeout(function () {
+      cell.classList.remove(cls);
+    }, duration || 420);
+  }
+
+  function floatHeal(index, text) {
+    const cell = cellAt(index);
+    if (!cell) return;
+    const span = document.createElement('span');
+    span.className = 'float-heal';
+    span.textContent = text;
+    cell.appendChild(span);
+    window.setTimeout(function () {
+      if (span.parentNode) span.parentNode.removeChild(span);
+    }, 900);
+  }
+
+  function animateChange(detail) {
+    if (!detail) return;
+
+    if (detail.reason === 'spawn' && Number.isInteger(detail.index)) {
+      restartClass(cellAt(detail.index), 'appear', 380);
+      return;
+    }
+
+    if (detail.reason === 'merge') {
+      restartClass(cellAt(detail.to), 'pop', 450);
+      if (detail.healGained > 0) floatHeal(detail.to, '+' + detail.healGained + ' 💗');
+      if (detail.first) {
+        showToast(t('mergeFirst', {
+          name: nameOf(detail.level),
+          heal: fmt(detail.healGained)
+        }), 'good');
+      }
+      if (detail.levelsGained > 0) {
+        window.setTimeout(function () {
+          showToast(t('shopLevelUp', {
+            level: detail.shopLevel,
+            title: game.shopTitle(detail.shopLevel)
+          }), 'good');
+        }, detail.first ? 900 : 300);
+      }
+      return;
+    }
+
+    if (detail.reason === 'convert') {
+      floatHeal(detail.index, '+' + detail.healGained + ' 💗');
+      showToast(t('convertSuccess', { heal: fmt(detail.healGained) }), 'good');
+      return;
+    }
+
+    if (detail.reason === 'unlock') {
+      showToast(t('unlockSuccess', { cost: fmt(detail.cost) }), 'good');
+      return;
+    }
+
+    if (detail.reason === 'ad') {
+      let msg = '';
+      if (detail.kind === 'offlineDouble') {
+        msg = t('adOfflineSuccess', { count: fmt(detail.giftCount || 0) });
+      } else if (detail.kind === 'convertDouble') {
+        msg = t('adConvertSuccess', { heal: fmt(detail.healGained || 0) });
+      } else if (detail.kind === 'rescue') {
+        msg = t('adRescueSuccess', { n: detail.removed || 0 });
+      } else if (detail.kind === 'task') {
+        msg = t('taskAdToast');
+      } else {
+        msg = t('adEnergySuccess', { n: detail.added || 0 });
+      }
+      if (detail.ticketGained > 0) {
+        msg += t('adTicketSuffix', { n: detail.ticketGained });
+      }
+      showToast(msg, 'good');
+      return;
+    }
+
+    if (detail.reason === 'staff-automerge') {
+      restartClass(cellAt(detail.to), 'pop', 450);
+      if (detail.healGained > 0) floatHeal(detail.to, '+' + detail.healGained + ' 💗');
+      showToast(t('staffAutoMerge', { name: nameOf(detail.level) }), 'good');
+      if (detail.levelsGained > 0) {
+        window.setTimeout(function () {
+          showToast(t('shopLevelUp', {
+            level: detail.shopLevel,
+            title: game.shopTitle(detail.shopLevel)
+          }), 'good');
+        }, 1200);
+      }
+      return;
+    }
+
+    if (detail.reason === 'staff-cleanup') {
+      showToast(t('staffCleanup', { heal: fmt(detail.healGained) }), 'good');
+      return;
+    }
+
+    if (detail.reason === 'recruit') {
+      const def = detail.def;
+      showToast(t('staffHiredToast', { name: def ? staffName(def) : '' }), 'good');
+      if (def) openStory(def);
+      return;
+    }
+
+    if (detail.reason === 'order-deliver') {
+      const def = detail.def || (detail.order && CONFIG.CustomerById[detail.order.customerId]);
+      if (def) showToast(customerThanks(def), 'good');
+      return;
+    }
+
+    if (detail.reason === 'order-expire') {
+      showToast(t('orderExpired'), 'warn');
+      return;
+    }
+
+    if (detail.reason === 'achievement' && detail.achievement) {
+      const def = detail.achievement;
+      const name = locale === 'en' ? (def.nameEn || def.name) : def.name;
+      showToast(t('achToast', { name: name, heal: fmt(detail.reward) }), 'good');
+      return;
+    }
+
+    if (detail.reason === 'exchange') {
+      showToast(t('exchangeSuccess', { n: detail.gain }), 'good');
+      return;
+    }
+  }
+
+  /* ---------------- M6 任务 / 成就 / 签到 ---------------- */
+  function achievementName(def) {
+    return locale === 'en' ? (def.nameEn || def.name) : def.name;
+  }
+
+  function achievementDesc(def) {
+    return locale === 'en' ? (def.descEn || def.desc) : def.desc;
+  }
+
+  function achievementValue(def) {
+    if (typeof game._achievementValue === 'function') return game._achievementValue(def);
+    const s = game.state;
+    switch (def.kind) {
+      case 'merge': return Number(s.totalMerges) || 0;
+      case 'maxLevel': return Math.max(Number(s.maxLevelReached) || 1, Number(s.maxLevel) || 1);
+      case 'dex': return Number(s.dexCount) || 0;
+      case 'cells': return Number(s.unlocked) || 0;
+      case 'shopLevel': return Number(s.shopLevel) || 0;
+      case 'invites': return Number(s.inviteCount) || 0;
+      case 'invited': return Number(s.invitedCount) || 0;
+      default: return 0;
+    }
+  }
+
+  function rewardText(heal, tickets, favor) {
+    const parts = [];
+    if (heal > 0) parts.push(t('rewardHealText', { n: fmt(heal) }));
+    if (tickets > 0) parts.push(t(tickets === 1 ? 'rewardTicketText' : 'rewardTicketPlural', { n: tickets }));
+    if (favor > 0) parts.push(t(favor === 1 ? 'rewardFavorText' : 'rewardFavorPlural', { n: favor }));
+    return parts.join(' · ');
+  }
+
+  function signRewardCompact(reward) {
+    if (!reward) return '';
+    const parts = [];
+    if (reward.heal > 0) parts.push('+' + reward.heal + '💗');
+    if (reward.tickets > 0) parts.push('+' + reward.tickets + '🎟️');
+    if (reward.favor > 0) parts.push('+' + reward.favor + '🎁');
+    return parts.join(' ');
+  }
+
+  function renderAchievements() {
+    const s = game.state;
+    const claimed = s.claimedAch || {};
+    let done = 0;
+
+    const html = CONFIG.Achievements.map(function (def) {
+      const isDone = !!claimed[def.id];
+      if (isDone) done += 1;
+      const value = Math.max(0, achievementValue(def));
+      const progress = Math.min(value, def.target);
+      return '<article class="ach-item' + (isDone ? ' done' : '') + '" title="' +
+          achievementDesc(def) + '">' +
+        '<div class="ach-icon" aria-hidden="true">' + def.icon + '</div>' +
+        '<div class="ach-main">' +
+          '<div class="ach-name-row">' +
+            '<span class="ach-name">' + achievementName(def) + '</span>' +
+            (isDone ? '<span class="ach-check" aria-hidden="true">✔</span>' : '') +
+          '</div>' +
+          '<p class="ach-desc">' + achievementDesc(def) + '</p>' +
+          '<div class="ach-foot">' +
+            '<span>' + (isDone ? t('achDone') : t('achProgress', { n: progress, target: def.target })) + '</span>' +
+            '<span>' + (isDone ? '✓' : t('achReward', { n: def.reward })) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    els.achGrid.innerHTML = html;
+    els.achSub.textContent = t('achSub', { done: done, total: CONFIG.Achievements.length });
+  }
+
+  function renderDailyTasks() {
+    const s = game.state;
+    const today = todayKey();
+    const claimed = s.claimedTasks || {};
+
+    const html = CONFIG.DailyTasks.map(function (def) {
+      const progress = Math.min(Math.max(0, Number(s[def.metric]) || 0), def.target);
+      const complete = progress >= def.target;
+      const isClaimed = !!claimed[today + '|' + def.id];
+
+      let btn;
+      if (isClaimed) {
+        btn = '<button type="button" class="daily-btn" disabled>' + t('dailyClaimed') + '</button>';
+      } else if (complete) {
+        btn = '<button type="button" class="daily-btn" data-task="' + def.id + '">' + t('dailyClaim') + '</button>';
+      } else if (def.id === 'ad1') {
+        btn = '<button type="button" class="daily-btn watch" data-task-ad="' + def.id + '">' + t('dailyWatch') + '</button>';
+      } else {
+        btn = '<button type="button" class="daily-btn" disabled>' + t('dailyIncomplete') + '</button>';
+      }
+
+      return '<article class="daily-item">' +
+        '<div class="daily-icon" aria-hidden="true">' + def.icon + '</div>' +
+        '<div class="daily-main">' +
+          '<div class="daily-name">' + (locale === 'en' ? (def.nameEn || def.name) : def.name) + '</div>' +
+          '<p class="daily-desc">' + (locale === 'en' ? (def.descEn || def.desc) : def.desc) + '</p>' +
+          '<div class="daily-meta">' +
+            '<span class="daily-reward">' + t('dailyReward') + ' ' +
+              rewardText(def.rewardHeal, def.rewardTickets, 0) + '</span>' +
+            '<div class="meter" aria-hidden="true"><i style="width:' +
+              ((progress / def.target) * 100).toFixed(1) + '%"></i></div>' +
+          '</div>' +
+        '</div>' +
+        btn +
+      '</article>';
+    }).join('');
+
+    els.dailyList.innerHTML = html;
+  }
+
+  function renderSign() {
+    const s = game.state;
+    const total = CONFIG.SignDays;
+    const idx = Math.max(0, Math.min(total, Number(s.signIndex) || 0));
+    const signedToday = s.lastSignDate === todayKey();
+    const finished = idx >= total;
+    const nextDay = finished ? 1 : idx + 1;
+
+    els.favorTicketsValue.textContent = fmt(Math.floor(s.favorTickets || 0));
+    els.signProgress.textContent = t('signProgress', { n: Math.min(idx, total), total: total });
+
+    if (finished && signedToday) els.signStatus.textContent = t('signDone');
+    else if (signedToday) els.signStatus.textContent = t('signSignedToday');
+    else els.signStatus.textContent = t('signReady');
+
+    const cells = CONFIG.SignPlan.map(function (reward, i) {
+      const signed = i < idx;
+      const current = !finished && i === idx && !signedToday;
+      const future = i > idx || (finished && !signed);
+      let cls = 'sign-cell';
+      if (signed) cls += ' signed';
+      if (current) cls += ' today';
+      if (future) cls += ' future';
+      return '<div class="' + cls + '">' +
+        '<span class="sign-day">D' + (i + 1) + '</span>' +
+        '<span class="sign-reward">' + signRewardCompact(reward) + '</span>' +
+        (signed ? '<span class="sign-check" aria-hidden="true">✔</span>' : '') +
+      '</div>';
+    }).join('');
+
+    els.signGrid.innerHTML = cells;
+
+    const canSign = !signedToday;
+    els.signBtn.disabled = !canSign;
+    els.signBtn.textContent = canSign
+      ? t('signButton', { day: nextDay })
+      : (finished ? t('signButtonDone') : t('signSignedToday'));
+  }
+
+  /* ---------------- M7 邀请 ---------------- */
+  function renderInvite() {
+    if (!els.myInviteCode) return;
+    const s = game.state;
+    const code = s.myInviteCode || '------';
+    const inviteCount = Math.max(0, Number(s.inviteCount) || 0);
+    const bound = s.boundInvite || '';
+    const merges = Math.max(0, Number(s.totalMerges) || 0);
+    const canBind = !bound && merges <= CONFIG.InviteNewbieMaxMerges;
+
+    els.myInviteCode.textContent = code;
+    if (els.inviteCountBadge) els.inviteCountBadge.textContent = t('inviteCountBadge', { n: inviteCount });
+    if (els.inviteCountText) els.inviteCountText.textContent = t('inviteCountText', { n: inviteCount });
+    if (els.inviteBoundRow) els.inviteBoundRow.hidden = !bound;
+    if (els.inviteBoundLabel) els.inviteBoundLabel.textContent = t('inviteBoundLabel');
+    if (els.inviteBoundCode) els.inviteBoundCode.textContent = bound;
+
+    if (bound) {
+      els.inviteBindHint.textContent = t('inviteBindHintBound', { code: bound });
+    } else if (merges > CONFIG.InviteNewbieMaxMerges) {
+      els.inviteBindHint.textContent = t('inviteBindHintLocked');
+    } else {
+      els.inviteBindHint.textContent = t('inviteBindHint');
+    }
+
+    if (els.inviteInput) els.inviteInput.disabled = !canBind;
+    if (els.bindInviteBtn) els.bindInviteBtn.disabled = !canBind;
+  }
+
+  /* ---------------- M7 装饰 ---------------- */
+  function decorName(def) {
+    return locale === 'en' ? (def.nameEn || def.name) : def.name;
+  }
+
+  function renderDecor() {
+    if (!els.decorList) return;
+    const s = game.state;
+    const count = typeof game.decorCount === 'function' ? game.decorCount() : 0;
+    const mult = typeof game.favorMultiplier === 'function' ? game.favorMultiplier() : 1;
+    const pct = Math.round((mult - 1) * 100);
+    const stars = Math.max(0, Number(s.stars) || 0);
+
+    if (els.decorStarsValue) els.decorStarsValue.textContent = fmt(stars);
+    if (els.decorBonusLine) {
+      els.decorBonusLine.textContent = t('decorBonusLine', { n: count, pct: pct });
+    }
+
+    if (els.decorPreview) {
+      let preview = CONFIG.DecorDefs.map(function (def) {
+        const owned = !!(s.decor && s.decor[def.id]);
+        return '<span class="decor-preview-item' + (owned ? ' owned' : '') + '"' +
+          ' title="' + decorName(def) + '"' +
+          ' data-image="' + def.image + '" aria-hidden="true">' + def.icon + '</span>';
+      }).join('');
+      if (!count) {
+        preview += '<span class="decor-preview-empty">' + t('decorPreviewEmpty') + '</span>';
+      }
+      els.decorPreview.innerHTML = preview;
+    }
+
+    els.decorList.innerHTML = CONFIG.DecorDefs.map(function (def) {
+      const owned = !!(s.decor && s.decor[def.id]);
+      const afford = stars >= def.cost;
+      const disabled = owned || !afford;
+      const btnLabel = owned ? t('decorOwned') : t('decorBuy');
+      return '<article class="decor-item' + (owned ? ' owned' : '') + '">' +
+        '<div class="decor-icon" aria-hidden="true" data-image="' + def.image + '">' + def.icon + '</div>' +
+        '<div class="decor-main">' +
+          '<strong class="decor-name">' + decorName(def) + '</strong>' +
+          '<span class="decor-price">' + t('decorPrice', { cost: def.cost }) + '</span>' +
+        '</div>' +
+        '<button type="button" class="decor-btn" data-decor="' + def.id + '"' +
+          (disabled ? ' disabled' : '') + '>' + btnLabel + '</button>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderTasks() {
+    if (!els.achGrid || !els.dailyList || !els.signGrid) return;
+    tasksDayStamp = todayKey();
+    renderAchievements();
+    renderDailyTasks();
+    renderSign();
+  }
+
+  function setTab(tab) {
+    /* 兼容旧调用：cottage 视为合成页 */
+    if (tab === 'cottage') tab = 'merge';
+    const valid = {
+      merge: true, staff: true, customers: true, favor: true,
+      shop: true, tasks: true, invite: true, decor: true
+    };
+    activeTab = valid[tab] ? tab : 'merge';
+
+    const panels = [
+      { key: 'merge', tab: els.tabMerge, panel: els.panelMerge },
+      { key: 'staff', tab: els.tabStaff, panel: els.panelStaff },
+      { key: 'customers', tab: els.tabCustomers, panel: els.panelCustomers },
+      { key: 'favor', tab: els.tabFavor, panel: els.panelFavor },
+      { key: 'shop', tab: els.tabShop, panel: els.panelShop },
+      { key: 'tasks', tab: els.tabTasks, panel: els.panelTasks },
+      { key: 'invite', tab: els.tabInvite, panel: els.panelInvite },
+      { key: 'decor', tab: els.tabDecor, panel: els.panelDecor }
+    ];
+    panels.forEach(function (item) {
+      const on = activeTab === item.key;
+      if (item.panel) item.panel.hidden = !on;
+      if (item.tab) {
+        item.tab.classList.toggle('active', on);
+        item.tab.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    });
+
+    if (activeTab === 'tasks') renderTasks();
+    else if (activeTab === 'invite') renderInvite();
+    else if (activeTab === 'decor') renderDecor();
+    else if (activeTab === 'staff') renderStaff();
+    else if (activeTab === 'customers') renderOrders();
+    else if (activeTab === 'favor') renderFavor();
+    else if (activeTab === 'shop') renderShop();
+    else {
+      renderBoard();
+      updateActions();
+      updateHint();
+    }
+  }
+
+  function onTabClick(event) {
+    const btn = event.target.closest ? event.target.closest('.view-tab') : null;
+    if (!btn) return;
+    setTab(btn.dataset.tab);
+  }
+
+  /* ---------------- M8 新手引导 ---------------- */
+  function tutorialTargetFor(step) {
+    switch (step) {
+      case 0:
+      case 1:
+        return els.board;
+      case 2:
+        return els.energyValue ? els.energyValue.closest('.stat') : null;
+      case 3:
+        return els.unlockBtn;
+      case 4:
+        return els.orderList || els.panelCustomers;
+      case 5:
+        return els.favorList || els.panelFavor;
+      case 6:
+        return els.staffList || els.panelStaff;
+      case 7:
+        return els.shopPanelTitle
+          ? els.shopPanelTitle.closest('.growth-card')
+          : els.panelShop;
+      case 8:
+        return els.dailyList || els.panelTasks;
+      default:
+        return null;
+    }
+  }
+
+  function clearTutorialTarget() {
+    if (tutorialTargetEl) {
+      tutorialTargetEl.classList.remove('tutorial-target');
+      tutorialTargetEl = null;
+    }
+  }
+
+  function renderTutorial() {
+    const bubble = els.tutorialBubble;
+    if (!bubble) return;
+    const s = game.state;
+
+    if (!s || s.tutorialDone) {
+      bubble.hidden = true;
+      document.body.classList.remove('tutorial-on');
+      clearTutorialTarget();
+      tutorialShownStep = -1;
+      return;
+    }
+
+    const step = Math.max(0, Math.min(9, Number(s.tutorialStep) || 0));
+    bubble.hidden = false;
+    document.body.classList.add('tutorial-on');
+
+    if (step !== tutorialShownStep) {
+      tutorialShownStep = step;
+      const tab = TUTORIAL_TABS[step];
+      if (tab && activeTab !== tab) setTab(tab);
+
+      clearTutorialTarget();
+      const target = tutorialTargetFor(step);
+      if (target) {
+        tutorialTargetEl = target;
+        target.classList.add('tutorial-target');
+        if (typeof target.scrollIntoView === 'function') {
+          try {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+          } catch (err) { /* 老浏览器忽略 */ }
+        }
+      }
+    }
+
+    els.tutorialStepLabel.textContent = t('tutorialProgress', { n: Math.min(step + 1, 9) });
+    els.tutorialText.textContent = t('tutorialStep' + step);
+
+    if (els.tutorialSkip) {
+      els.tutorialSkip.hidden = step >= 9;
+      els.tutorialSkip.textContent = t('tutorialSkip');
+    }
+
+    if (els.tutorialNext) {
+      if (step === 0) {
+        els.tutorialNext.disabled = true;
+        els.tutorialNext.textContent = t('tutorialMergeFirst');
+      } else if (step >= 9) {
+        els.tutorialNext.disabled = false;
+        els.tutorialNext.textContent = t('tutorialFinish');
+      } else {
+        els.tutorialNext.disabled = false;
+        els.tutorialNext.textContent = t('tutorialNext');
+      }
+    }
+  }
+
+  function onTutorialNext() {
+    const s = game.state;
+    if (!s || s.tutorialDone || Number(s.tutorialStep) === 0) return;
+    const result = game.advanceTutorial();
+    if (result && result.done) showToast(t('tutorialDone'), 'good');
+  }
+
+  function onTutorialSkip() {
+    game.skipTutorial();
+  }
+
+  /* ---------------- M7 邀请交互 ---------------- */
+  function legacyCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-100px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function onCopyInviteClick() {
+    const code = (game.state && game.state.myInviteCode) || '';
+    if (!code) return;
+    const done = function () { showToast(t('inviteCopied'), 'good'); };
+    const fallback = function () {
+      if (legacyCopy(code)) done();
+      else showToast(t('inviteCopyFail'), 'warn');
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(code).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function onInviteInput(event) {
+    const input = event.target;
+    const clean = String(input.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (clean !== input.value) input.value = clean;
+  }
+
+  function onBindInviteClick() {
+    const code = els.inviteInput ? els.inviteInput.value : '';
+    const result = game.bindInvite(code);
+    if (result.ok) {
+      if (els.inviteInput) els.inviteInput.value = '';
+      showToast(t('inviteBindSuccess', { heal: fmt(result.heal), energy: result.energy }), 'good');
+      renderInvite();
+      return;
+    }
+
+    if (result.reason === 'empty') {
+      showToast(t('inviteBindEmpty'), 'warn');
+    } else if (result.reason === 'own') {
+      showToast(t('inviteBindOwn'), 'warn');
+    } else {
+      /* bound / newbie：统一提示新手与未绑定条件 */
+      showToast(t('inviteBindNewbie'), 'warn');
+    }
+  }
+
+  /* ---------------- M7 装饰交互 ---------------- */
+  function onDecorClick(event) {
+    const btn = event.target.closest ? event.target.closest('button[data-decor]') : null;
+    if (!btn) return;
+    const id = btn.dataset.decor;
+    const result = game.buyDecor(id);
+    if (result.ok) {
+      showToast(t('decorBuySuccess', { name: decorName(result.def) }), 'good');
+      renderDecor();
+      return;
+    }
+    if (result.reason === 'stars') {
+      showToast(t('decorNoStars', { cost: result.need }), 'warn');
+    } else if (result.reason === 'owned') {
+      showToast(t('decorAlready'), 'warn');
+    }
+  }
+
+  function onTaskClick(event) {
+    const claimBtn = event.target.closest ? event.target.closest('button[data-task]') : null;
+    if (claimBtn) {
+      const id = claimBtn.dataset.task;
+      const result = game.claimTask(id);
+      if (result.ok) {
+        showToast(t('taskClaimToast', {
+          reward: rewardText(result.heal, result.tickets, 0)
+        }), 'good');
+        renderTasks();
+      } else if (result.reason === 'incomplete') {
+        showToast(t('taskIncomplete'), 'warn');
+      } else if (result.reason === 'claimed') {
+        showToast(t('taskAlready'), 'warn');
+      }
+      return;
+    }
+
+    const adBtn = event.target.closest ? event.target.closest('button[data-task-ad]') : null;
+    if (adBtn) {
+      const result = game.watchAd('task');
+      if (!result.ok) adReasonToast('task', result);
+    }
+  }
+
+  function onSignClick() {
+    const result = game.doSign();
+    if (result.ok) {
+      showToast(t('signSuccess', {
+        day: result.day,
+        reward: rewardText(
+          result.reward.heal,
+          result.reward.tickets,
+          result.favorGain > 0 ? result.favorGain : result.reward.favor
+        )
+      }), 'good');
+      renderTasks();
+      return;
+    }
+    if (result.reason === 'finished') {
+      showToast(t('signFinished'), 'warn');
+    } else if (result.reason === 'signed') {
+      showToast(t('signAlready'), 'warn');
+    }
+  }
+
+  /* ---------------- 主渲染 ---------------- */
+  function renderAll(detail) {
+    if (appliedLocale !== locale) applyStaticText();
+    renderBoard();
+    updateStats();
+    updateActions();
+    updateHint();
+    renderChain();
+    renderStaff();
+    renderShop();
+    renderOrders();
+    renderFavor();
+    renderTasks();
+    renderInvite();
+    renderDecor();
+    renderTutorial();
+    if (offlineOpen) renderOfflineModal();
+    animateChange(detail);
+  }
+
+  /* ---------------- Toast ---------------- */
+  function showToast(message, kind) {
+    if (!message) return;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    els.toast.textContent = message;
+    els.toast.className = 'toast show' + (kind ? ' ' + kind : '');
+    toastTimer = window.setTimeout(function () {
+      els.toast.classList.remove('show');
+    }, 2600);
+  }
+
+  function pulseAd() {
+    els.adBtn.classList.remove('pulse');
+    void els.adBtn.offsetWidth;
+    els.adBtn.classList.add('pulse');
+    window.setTimeout(function () { els.adBtn.classList.remove('pulse'); }, 1300);
+  }
+
+  /* ---------------- 交互 ---------------- */
+  function onBoardClick(event) {
+    const cell = event.target.closest ? event.target.closest('.cell') : null;
+    if (!cell) return;
+    const index = Number(cell.dataset.idx);
+    if (!Number.isInteger(index)) return;
+
+    /* M9：点击 L12 先给「直接转化 / 看广告双倍」选择 */
+    if (index < game.state.unlocked) {
+      const item = game.state.items[index];
+      if (item && item.level >= CONFIG.MaxLevel) {
+        openConvertChoice(index);
+        return;
+      }
+    }
+
+    const result = game.select(index);
+
+    if (!result.ok) {
+      if (result.reason === 'locked') {
+        showToast(t('cellLocked'), 'warn');
+      }
+      // empty：点击空格仅取消选择，不打扰玩家
+      return;
+    }
+  }
+
+  function onUnlockClick() {
+    const result = game.unlockCell();
+    if (result.ok) return; // 成功提示由 change 事件统一处理
+
+    if (result.reason === 'all') {
+      showToast(t('unlockedAll'), 'warn');
+    } else if (result.reason === 'heal') {
+      showToast(t('unlockNoHeal', { cost: fmt(result.cost) }), 'warn');
+    }
+  }
+
+  function adReasonToast(kind, result) {
+    const reason = result ? result.reason : '';
+    if (reason === 'daily') {
+      showToast(t(kind === 'energy' ? 'adEnergyLimit' : 'adLimit'), 'warn');
+    } else if (reason === 'cooldown') {
+      const st = result.adState || {};
+      showToast(t('adCooldown', { s: st.cooldownSeconds || 0 }), 'warn');
+    } else if (reason === 'full') {
+      showToast(t('adFull'), 'warn');
+    } else if (reason === 'busy') {
+      showToast(t('adBusy'), 'warn');
+    } else if (reason === 'no-top') {
+      showToast(t('adNoTop'), 'warn');
+    } else if (reason === 'no-gift') {
+      showToast(t('adNoGift'), 'warn');
+    } else if (reason === 'doubled') {
+      showToast(t('adGiftDoubled'), 'warn');
+    } else if (reason === 'no-need') {
+      showToast(t('adNoNeed'), 'warn');
+    } else if (reason === 'session') {
+      showToast(t('adRescueUsed'), 'warn');
+    } else if (reason === 'done') {
+      showToast(t('adTaskDone'), 'warn');
+    }
+  }
+
+  function onAdClick() {
+    const result = game.watchAd('energy');
+    if (!result.ok) adReasonToast('energy', result);
+  }
+
+  function onRescueClick() {
+    const result = game.watchAd('rescue');
+    if (!result.ok) adReasonToast('rescue', result);
+  }
+
+  /* ---------------- M9 转化选择 / FakeAd ---------------- */
+  function openConvertChoice(index) {
+    const item = game.state.items[index];
+    if (!item || item.level < CONFIG.MaxLevel) return;
+    convertOpen = true;
+    convertIndex = index;
+    const heal = CONFIG.TopConvertHeal;
+    const doubleHeal = heal * (CONFIG.AdConvertMultiplier || 2);
+    if (els.convertBody) {
+      els.convertBody.textContent = t('convertChoiceBody', { heal: fmt(heal) });
+    }
+    if (els.convertNormal) {
+      els.convertNormal.textContent = t('convertNormal', { heal: fmt(heal) });
+    }
+    if (els.convertAd) {
+      els.convertAd.textContent = t('convertAdDouble', { heal: fmt(doubleHeal) });
+    }
+    if (els.convertModal) {
+      els.convertModal.classList.add('open');
+      els.convertModal.setAttribute('aria-hidden', 'false');
+      window.setTimeout(function () {
+        if (els.convertNormal) els.convertNormal.focus();
+      }, 60);
+    }
+  }
+
+  function closeConvertChoice() {
+    if (!convertOpen) return;
+    convertOpen = false;
+    convertIndex = -1;
+    if (els.convertModal) {
+      els.convertModal.classList.remove('open');
+      els.convertModal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function onConvertNormal() {
+    const index = convertIndex;
+    closeConvertChoice();
+    const result = game.convertAt(index);
+    if (!result.ok) showToast(t('convertNone'), 'warn');
+  }
+
+  function onConvertAd() {
+    const index = convertIndex;
+    closeConvertChoice();
+    const result = game.watchAd('convertDouble', { index: index });
+    if (!result.ok) adReasonToast('convertDouble', result);
+  }
+
+  function updateFakeAd(elapsed) {
+    const total = Math.max(1, fakeAdTotal);
+    const left = Math.max(0, total - elapsed);
+    if (els.fakeAdCount) {
+      els.fakeAdCount.textContent = t('fakeAdCountdown', { s: pad2(left) });
+    }
+    if (els.fakeAdProgress) {
+      els.fakeAdProgress.style.width =
+        Math.min(100, Math.max(0, (elapsed / total) * 100)).toFixed(1) + '%';
+    }
+  }
+
+  function showFakeAd(payload) {
+    if (!els.fakeAd) return;
+    fakeAdOpen = true;
+    fakeAdTotal = Math.max(1, Math.round(((payload && payload.durationMs) || 2000) / 1000));
+    let elapsed = 0;
+    els.fakeAd.classList.add('open');
+    els.fakeAd.setAttribute('aria-hidden', 'false');
+    updateFakeAd(elapsed);
+    if (fakeAdTimer) window.clearInterval(fakeAdTimer);
+    fakeAdTimer = window.setInterval(function () {
+      elapsed += 1;
+      updateFakeAd(elapsed);
+      if (elapsed >= fakeAdTotal) {
+        window.clearInterval(fakeAdTimer);
+        fakeAdTimer = 0;
+      }
+    }, 1000);
+  }
+
+  function hideFakeAd() {
+    if (!els.fakeAd) return;
+    if (fakeAdTimer) {
+      window.clearInterval(fakeAdTimer);
+      fakeAdTimer = 0;
+    }
+    fakeAdOpen = false;
+    els.fakeAd.classList.remove('open');
+    els.fakeAd.setAttribute('aria-hidden', 'true');
+  }
+
+  function onExchangeClick() {
+    const result = game.exchangeHealToEnergy();
+    if (result.ok) return; // 成功提示由 change 事件统一处理
+
+    if (result.reason === 'heal') {
+      showToast(t('exchangeNoHeal', { cost: fmt(result.cost) }), 'warn');
+    }
+  }
+
+  function onLangClick() {
+    locale = locale === 'zh' ? 'en' : 'zh';
+    CONFIG.setLocale(locale);
+    persistLang(locale);
+    applyStaticText();
+    renderAll({ reason: 'locale' });
+  }
+
+  /* ---------------- 员工招募 ---------------- */
+  function onStaffClick(event) {
+    const btn = event.target.closest ? event.target.closest('button[data-staff]') : null;
+    if (!btn) return;
+    const id = btn.dataset.staff;
+    const mode = btn.dataset.mode;
+
+    if (mode === 'ticket') {
+      showToast(t('staffTicketSoon'), 'warn');
+      return;
+    }
+
+    const result = mode === 'fast' ? game.fastRecruitStaff(id) : game.recruitStaff(id);
+    if (result.ok) return; // 成功提示与剧情由 change 事件统一处理
+
+    if (result.reason === 'already') {
+      showToast(t('staffAlready'), 'warn');
+    } else if (result.reason === 'level') {
+      showToast(t('staffNeedLevel', { level: result.need }), 'warn');
+    } else if (result.reason === 'heal') {
+      showToast(t('staffNeedHeal', { cost: fmt(result.cost) }), 'warn');
+    }
+  }
+
+  /* ---------------- 顾客交付 ---------------- */
+  function onOrderClick(event) {
+    const btn = event.target.closest ? event.target.closest('button[data-deliver]') : null;
+    if (!btn) return;
+    const index = Number(btn.dataset.deliver);
+    if (!Number.isInteger(index)) return;
+
+    const result = game.deliverOrder(index);
+    if (result.ok) return; // thanks 台词由 change 事件统一 Toast
+
+    if (result.reason === 'short') {
+      showToast(t('orderNeedMore', {
+        n: result.missing,
+        name: nameOf(result.order.level),
+        level: result.order.level
+      }), 'warn');
+    }
+  }
+
+  /* ---------------- 入职剧情 ---------------- */
+  function renderStory() {
+    if (!storyDef) return;
+    const pages = staffStory(storyDef);
+    if (storyIndex < 0) storyIndex = 0;
+    if (storyIndex > pages.length - 1) storyIndex = pages.length - 1;
+
+    els.storyEmoji.textContent = storyDef.icon;
+    els.storyTitle.textContent = staffName(storyDef);
+    els.storyLine.textContent = pages[storyIndex] || '';
+
+    let dots = '';
+    for (let i = 0; i < pages.length; i++) {
+      dots += '<i class="' + (i === storyIndex ? 'on' : '') + '"></i>';
+    }
+    els.storyDots.innerHTML = dots;
+
+    els.storyPrev.disabled = storyIndex <= 0;
+    els.storyNext.textContent = storyIndex >= pages.length - 1
+      ? t('storyDone')
+      : t('storyNext');
+  }
+
+  function openStory(def) {
+    if (!def) return;
+    storyDef = def;
+    storyIndex = 0;
+    storyOpen = true;
+    els.storyModal.classList.add('open');
+    els.storyModal.setAttribute('aria-hidden', 'false');
+    renderStory();
+    window.setTimeout(function () { els.storyNext.focus(); }, 60);
+  }
+
+  function closeStory() {
+    if (!storyOpen) return;
+    storyOpen = false;
+    els.storyModal.classList.remove('open');
+    els.storyModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function onStoryPrev() {
+    if (storyIndex > 0) {
+      storyIndex -= 1;
+      renderStory();
+    }
+  }
+
+  function onStoryNext() {
+    if (!storyDef) return;
+    const pages = staffStory(storyDef);
+    if (storyIndex >= pages.length - 1) {
+      closeStory();
+    } else {
+      storyIndex += 1;
+      renderStory();
+    }
+  }
+
+  /* ---------------- 好感剧情弹窗 ---------------- */
+  function queueFavorStory(payload) {
+    if (!payload || !payload.def) return;
+    favorQueue.push(payload);
+    if (!favorOpen) openNextFavorStory();
+  }
+
+  function openNextFavorStory() {
+    const next = favorQueue.shift();
+    if (!next) {
+      favorOpen = false;
+      return;
+    }
+
+    favorCurrent = next;
+    favorIndex = 0;
+    favorOpen = true;
+
+    const def = next.def;
+    const level = next.level;
+
+    if (els.favorPortrait) {
+      els.favorPortrait.setAttribute('style', paletteStyle(def.id));
+      els.favorPortrait.innerHTML = def.portrait
+        ? '<img class="portrait-img" src="' + def.portrait + '" alt="" />'
+        : '<span class="portrait-emoji" aria-hidden="true">' + def.icon + '</span>';
+    }
+    if (els.favorModalLevel) els.favorModalLevel.textContent = 'Lv.' + level;
+    if (els.favorModalTitle) els.favorModalTitle.textContent = customerName(def);
+
+    els.favorModal.classList.add('open');
+    els.favorModal.setAttribute('aria-hidden', 'false');
+    renderFavorStory();
+    window.setTimeout(function () {
+      if (els.favorModalNext) els.favorModalNext.focus();
+    }, 60);
+  }
+
+  function renderFavorStory() {
+    if (!favorCurrent) return;
+    const pages = favorStoryPages(favorCurrent.def, favorCurrent.level);
+    const total = Math.max(1, pages.length);
+    if (favorIndex < 0) favorIndex = 0;
+    if (favorIndex > total - 1) favorIndex = total - 1;
+
+    if (els.favorModalLine) els.favorModalLine.textContent = pages[favorIndex] || '';
+
+    let dots = '';
+    for (let i = 0; i < total; i++) {
+      dots += '<i class="' + (i === favorIndex ? 'on' : '') + '"></i>';
+    }
+    if (els.favorModalDots) els.favorModalDots.innerHTML = dots;
+
+    if (els.favorModalPrev) els.favorModalPrev.disabled = favorIndex <= 0;
+    if (els.favorModalNext) {
+      const last = favorIndex >= total - 1;
+      els.favorModalNext.textContent = !last
+        ? t('storyNext')
+        : (favorQueue.length ? t('favorNextStory') : t('favorClose'));
+    }
+  }
+
+  function closeFavorStory() {
+    if (!favorOpen) return;
+    favorOpen = false;
+    favorCurrent = null;
+    els.favorModal.classList.remove('open');
+    els.favorModal.setAttribute('aria-hidden', 'true');
+    if (favorQueue.length) {
+      window.setTimeout(openNextFavorStory, 180);
+    }
+  }
+
+  function onFavorPrev() {
+    if (favorIndex > 0) {
+      favorIndex -= 1;
+      renderFavorStory();
+    }
+  }
+
+  function onFavorNext() {
+    if (!favorCurrent) return;
+    const pages = favorStoryPages(favorCurrent.def, favorCurrent.level);
+    if (favorIndex >= pages.length - 1) {
+      closeFavorStory();
+    } else {
+      favorIndex += 1;
+      renderFavorStory();
+    }
+  }
+
+  function onFavorListClick(event) {
+    const btn = event.target.closest ? event.target.closest('button[data-favor-story]') : null;
+    if (!btn) return;
+    const id = btn.dataset.favorStory;
+    const level = Number(btn.dataset.favorLevel);
+    const result = game.openFavorStory(id, level);
+    if (!result.ok) showToast(t('favorLocked'), 'warn');
+  }
+
+  /* ---------------- 离线礼物 ---------------- */
+  function renderOfflineModal() {
+    const gift = game.pendingOffline;
+    if (!gift || !gift.count) return;
+    const minutes = Math.max(1, Math.round(gift.seconds / 60));
+    let key = gift.multiplier > 1 ? 'offlineBodyDouble' : 'offlineBody';
+    if (gift.doubled) key = 'offlineBodyAdDoubled';
+    els.offlineBody.textContent = t(key, { minutes: minutes, count: gift.count });
+
+    if (els.offlineDoubleBtn) {
+      const st = game.getAdState(Date.now(), 'offlineDouble');
+      const ready = st.canWatch;
+      els.offlineDoubleBtn.hidden = false;
+      els.offlineDoubleBtn.textContent = gift.doubled
+        ? t('offlineAdDoubled')
+        : t('offlineAdDouble');
+      els.offlineDoubleBtn.classList.toggle('is-disabled', !ready);
+      els.offlineDoubleBtn.setAttribute('aria-disabled', ready ? 'false' : 'true');
+      els.offlineDoubleBtn.title = gift.doubled ? t('adGiftDoubled') : t('offlineAdDouble');
+    }
+  }
+
+  function openOffline() {
+    const gift = game.pendingOffline;
+    if (!gift || !gift.count) return;
+    offlineOpen = true;
+    renderOfflineModal();
+    els.offlineModal.classList.add('open');
+    els.offlineModal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(function () {
+      const target = els.offlineDoubleBtn && !els.offlineDoubleBtn.hidden
+        ? els.offlineDoubleBtn
+        : els.offlineCollect;
+      if (target) target.focus();
+    }, 60);
+  }
+
+  function closeOffline() {
+    if (!offlineOpen) return;
+    offlineOpen = false;
+    els.offlineModal.classList.remove('open');
+    els.offlineModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function onOfflineDoubleClick() {
+    if (!game.pendingOffline) {
+      showToast(t('offlineNone'), 'warn');
+      return;
+    }
+    const result = game.watchAd('offlineDouble');
+    if (!result.ok) adReasonToast('offlineDouble', result);
+  }
+
+  function onCollectOffline() {
+    const result = game.collectOffline();
+    closeOffline();
+    if (!result.ok) {
+      showToast(t('offlineNone'), 'warn');
+      return;
+    }
+    if (result.placed > 0) {
+      showToast(t('offlineCollected', { placed: fmt(result.placed) }), 'good');
+    }
+    if (result.leftover > 0) {
+      window.setTimeout(function () {
+        showToast(t('offlineLeftover', { left: fmt(result.leftover) }), 'warn');
+      }, result.placed > 0 ? 900 : 0);
+    }
+  }
+
+  /* ---------------- 重置弹窗 ---------------- */
+  function openModal() {
+    if (modalOpen) return;
+    modalOpen = true;
+    lastFocused = document.activeElement;
+    els.modal.classList.add('open');
+    els.modal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(function () { els.modalCancel.focus(); }, 60);
+  }
+
+  function closeModal() {
+    if (!modalOpen) return;
+    modalOpen = false;
+    els.modal.classList.remove('open');
+    els.modal.setAttribute('aria-hidden', 'true');
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+  }
+
+  function confirmReset() {
+    game.reset();
+    closeModal();
+    showToast(t('resetDone'), 'good');
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  function bindEvents() {
+    els.board.addEventListener('click', onBoardClick);
+    els.unlockBtn.addEventListener('click', onUnlockClick);
+    els.adBtn.addEventListener('click', onAdClick);
+    if (els.rescueBtn) els.rescueBtn.addEventListener('click', onRescueClick);
+    if (els.convertCancel) els.convertCancel.addEventListener('click', closeConvertChoice);
+    if (els.convertNormal) els.convertNormal.addEventListener('click', onConvertNormal);
+    if (els.convertAd) els.convertAd.addEventListener('click', onConvertAd);
+    if (els.convertModal) {
+      els.convertModal.addEventListener('click', function (event) {
+        if (event.target === els.convertModal) closeConvertChoice();
+      });
+    }
+    if (els.exchangeBtn) els.exchangeBtn.addEventListener('click', onExchangeClick);
+    els.langBtn.addEventListener('click', onLangClick);
+    els.staffList.addEventListener('click', onStaffClick);
+    els.orderList.addEventListener('click', onOrderClick);
+    if (els.favorList) els.favorList.addEventListener('click', onFavorListClick);
+    if (els.tabMerge) els.tabMerge.addEventListener('click', onTabClick);
+    if (els.tabStaff) els.tabStaff.addEventListener('click', onTabClick);
+    if (els.tabCustomers) els.tabCustomers.addEventListener('click', onTabClick);
+    if (els.tabFavor) els.tabFavor.addEventListener('click', onTabClick);
+    if (els.tabShop) els.tabShop.addEventListener('click', onTabClick);
+    if (els.tabTasks) els.tabTasks.addEventListener('click', onTabClick);
+    if (els.tabInvite) els.tabInvite.addEventListener('click', onTabClick);
+    if (els.tabDecor) els.tabDecor.addEventListener('click', onTabClick);
+    if (els.tutorialNext) els.tutorialNext.addEventListener('click', onTutorialNext);
+    if (els.tutorialSkip) els.tutorialSkip.addEventListener('click', onTutorialSkip);
+    if (els.copyInviteBtn) els.copyInviteBtn.addEventListener('click', onCopyInviteClick);
+    if (els.bindInviteBtn) els.bindInviteBtn.addEventListener('click', onBindInviteClick);
+    if (els.inviteInput) {
+      els.inviteInput.addEventListener('input', onInviteInput);
+      els.inviteInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          onBindInviteClick();
+        }
+      });
+    }
+    if (els.decorList) els.decorList.addEventListener('click', onDecorClick);
+    if (els.dailyList) els.dailyList.addEventListener('click', onTaskClick);
+    if (els.signBtn) els.signBtn.addEventListener('click', onSignClick);
+    els.resetBtn.addEventListener('click', openModal);
+    els.modalCancel.addEventListener('click', closeModal);
+    els.modalConfirm.addEventListener('click', confirmReset);
+    els.modal.addEventListener('click', function (event) {
+      if (event.target === els.modal) closeModal();
+    });
+
+    els.storyPrev.addEventListener('click', onStoryPrev);
+    els.storyNext.addEventListener('click', onStoryNext);
+    els.storyModal.addEventListener('click', function (event) {
+      if (event.target === els.storyModal) closeStory();
+    });
+    els.offlineCollect.addEventListener('click', onCollectOffline);
+    if (els.offlineDoubleBtn) {
+      els.offlineDoubleBtn.addEventListener('click', onOfflineDoubleClick);
+    }
+
+    if (els.favorModal) {
+      els.favorModalPrev.addEventListener('click', onFavorPrev);
+      els.favorModalNext.addEventListener('click', onFavorNext);
+      els.favorModal.addEventListener('click', function (event) {
+        if (event.target === els.favorModal) closeFavorStory();
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (fakeAdOpen) return;
+      if (convertOpen) closeConvertChoice();
+      else if (modalOpen) closeModal();
+      else if (favorOpen) closeFavorStory();
+      else if (storyOpen) closeStory();
+    });
+
+    game.on('fakead-start', function (payload) { showFakeAd(payload); });
+    game.on('fakead-end', function () { hideFakeAd(); });
+
+    game.on('change', function (detail) {
+      renderAll(detail);
+      if (offlineOpen) renderOfflineModal();
+      if (detail && detail.reason === 'load' &&
+          game.pendingOffline && game.pendingOffline.count > 0) {
+        window.setTimeout(openOffline, 320);
+      }
+    });
+    game.on('tick', function () {
+      updateStats();
+      updateActions();
+      updateHint();
+      renderShop();
+      updateOrdersLive();
+      /* 跨自然日时刷新任务页的每日状态 */
+      if (activeTab === 'tasks' && todayKey() !== tasksDayStamp) renderTasks();
+    });
+    game.on('save', function (data) {
+      lastSaveTs = data && data.ts ? data.ts : Date.now();
+      saveFailed = false;
+      updateSaveLabel();
+    });
+    game.on('save-error', function () {
+      saveFailed = true;
+      updateSaveLabel();
+    });
+    game.on('energy-blocked', function () {
+      showToast(t('energyBlocked'), 'warn');
+      pulseAd();
+    });
+
+    /* M4：好感升级 → 奖励 Toast + 排队展示剧情 */
+    game.on('favor-levelup', function (payload) {
+      if (!payload) return;
+      const def = payload.def;
+      const name = def ? customerName(def) : '';
+      const reward = favorRewardText(payload.levelDef);
+      showToast(
+        t('favorLevelUp', { name: name, level: payload.level }) +
+        (reward ? ' ' + reward : ''),
+        'good'
+      );
+      const modalPayload = Object.assign({}, payload, { isNew: true });
+      window.setTimeout(function () { queueFavorStory(modalPayload); }, 520);
+    });
+
+    /* 回看 / 测试钩子：__game.openFavorStory(id, level) */
+    game.on('favor-story-open', function (payload) {
+      queueFavorStory(payload);
+    });
+  }
+
+  /* ---------------- 计时 / 自动存档 ---------------- */
+  function startLoop() {
+    if (loopTimer) window.clearInterval(loopTimer);
+    loopTimer = window.setInterval(function () {
+      if (document.hidden) return;
+      game.tick(Date.now());
+    }, 250);
+  }
+
+  function startAutoSave() {
+    window.setInterval(function () {
+      if (document.hidden) return;
+      game.save();
+    }, 10000);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        game.save();
+      } else {
+        game.tick(Date.now());
+      }
+    });
+    window.addEventListener('pagehide', function () { game.save(); });
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function init() {
+    els.modal.setAttribute('aria-hidden', 'true');
+    els.storyModal.setAttribute('aria-hidden', 'true');
+    els.offlineModal.setAttribute('aria-hidden', 'true');
+    if (els.convertModal) els.convertModal.setAttribute('aria-hidden', 'true');
+    if (els.fakeAd) els.fakeAd.setAttribute('aria-hidden', 'true');
+    if (els.favorModal) els.favorModal.setAttribute('aria-hidden', 'true');
+    buildBoard();
+    setTab('merge');
+    bindEvents();
+    applyStaticText();
+
+    const loadResult = game.load();
+    if (loadResult.ok && Number.isFinite(game.state.lastSeenTs)) {
+      lastSaveTs = game.state.lastSeenTs;
+      updateSaveLabel();
+    }
+    renderAll({ reason: 'init' });
+
+    if (game.storageAvailable) {
+      if (loadResult.ok) {
+        showToast(t('restored'), 'good');
+      } else if (loadResult.reason === 'empty') {
+        window.setTimeout(function () {
+          if (!game.state.items.some(Boolean)) showToast(t('newGame'));
+        }, 700);
+      }
+    } else {
+      showToast(t('saveUnavailable'), 'warn');
+    }
+
+    startLoop();
+    startAutoSave();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // 便于调试 / 自动化截图
+  window.__ui = {
+    render: renderAll,
+    toast: showToast,
+    setTab: setTab,
+    renderTasks: renderTasks,
+    renderInvite: renderInvite,
+    renderDecor: renderDecor,
+    renderTutorial: renderTutorial,
+    getLocale: function () { return locale; }
+  };
+})();
