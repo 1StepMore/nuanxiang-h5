@@ -43,30 +43,32 @@
       overscroll-behavior-y: contain;
     }
 
+    /* M15：店内背景铺底 + 暖色半透明罩保证可读性（内容叠在 ::before 罩之上） */
     body::before,
     body::after {
       content: "";
       position: fixed;
       z-index: 0;
-      border-radius: 50%;
       pointer-events: none;
-      filter: blur(2px);
     }
 
     body::before {
-      width: 320px;
-      height: 320px;
-      top: -150px;
-      left: -110px;
-      background: radial-gradient(circle, rgba(242, 162, 92, 0.24), transparent 68%);
+      inset: 0;
+      border-radius: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 248, 240, 0.55) 0%, rgba(255, 244, 233, 0.6) 55%, rgba(255, 248, 240, 0.5) 100%);
+      filter: none;
     }
 
     body::after {
-      width: 280px;
-      height: 280px;
-      right: -120px;
-      bottom: -120px;
-      background: radial-gradient(circle, rgba(127, 174, 107, 0.16), transparent 68%);
+      inset: 0;
+      border-radius: 0;
+      background: url('image/bg/bg_shop.jpg') center / cover no-repeat;
+      z-index: -1;
+    }
+
+    @media (max-width: 620px) {
+      body::after { background-position: center top; }
     }
 
     button {
@@ -96,8 +98,8 @@
       border: 1px solid #F8DFC6;
       border-radius: var(--radius-lg);
       background:
-        radial-gradient(120% 130% at 100% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
-        linear-gradient(135deg, #FFF9F1 0%, #FFEAD4 100%);
+        linear-gradient(135deg, rgba(255, 249, 241, 0.82) 0%, rgba(255, 234, 212, 0.78) 100%),
+        url('image/bg/bg_alley.jpg') center 40% / cover no-repeat;
       box-shadow: var(--shadow);
       overflow: hidden;
     }
@@ -622,6 +624,22 @@
       pointer-events: none;
     }
 
+    /* M15：棋盘物品美术图（原图缩放，contain 居中，不模糊不变形） */
+    .item-img {
+      display: block;
+      width: 58%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      object-position: center;
+      filter: drop-shadow(0 3px 4px rgba(160, 105, 54, 0.16));
+      pointer-events: none;
+    }
+
+    @media (min-width: 620px) {
+      .item-img { width: 54%; }
+    }
+
     .item-name {
       display: block;
       max-width: 100%;
@@ -665,11 +683,13 @@
       animation: match-pulse 1.35s ease-in-out infinite;
     }
 
-    .cell.pop .item-emoji {
+    .cell.pop .item-emoji,
+    .cell.pop .item-img {
       animation: pop 0.42s cubic-bezier(0.22, 1.6, 0.45, 1);
     }
 
-    .cell.appear .item-emoji {
+    .cell.appear .item-emoji,
+    .cell.appear .item-img {
       animation: appear 0.35s ease-out;
     }
 
@@ -846,6 +866,16 @@
       display: block;
       font-size: 21px;
       line-height: 1.2;
+      filter: drop-shadow(0 2px 2px rgba(160, 105, 54, 0.12));
+    }
+
+    /* M15：图鉴条目物品原图 */
+    .chain-chip .chain-img {
+      display: block;
+      width: 28px;
+      height: 28px;
+      margin: 0 auto;
+      object-fit: contain;
       filter: drop-shadow(0 2px 2px rgba(160, 105, 54, 0.12));
     }
 
@@ -1090,6 +1120,14 @@
       line-height: 1;
     }
 
+    /* M15：订单需求物品原图 */
+    .order-demand-img {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+
     .order-demand-text {
       min-width: 0;
       overflow: hidden;
@@ -1252,6 +1290,29 @@
       background: #FFF1E0;
       font-size: 23px;
       line-height: 1;
+      overflow: hidden;
+    }
+
+    /* M15：店员立绘头像（cover 裁切取头部区域），未招募灰化 */
+    .staff-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      display: block;
+    }
+
+    .staff-avatar-fb {
+      display: block;
+    }
+
+    .staff-item:not(.hired) .staff-avatar-img,
+    .staff-item:not(.hired) .staff-avatar-fb {
+      filter: grayscale(1) opacity(0.55);
+    }
+
+    .staff-item:not(.hired) .staff-avatar {
+      background: #F5EDE4;
     }
 
     .staff-item.hired .staff-avatar {
@@ -1356,12 +1417,6 @@
       border: 1px solid #F3D6B4;
     }
 
-    .staff-btn.ticket {
-      color: #A9927C;
-      background: #F7EDE2;
-      border: 1px dashed #E8D2BB;
-    }
-
     .staff-btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
@@ -1438,9 +1493,9 @@
     }
 
     .favor-portrait-xl {
-      width: 76px;
-      height: 76px;
-      border-radius: 21px;
+      width: 92px;
+      height: 112px;
+      border-radius: 19px;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55),
         0 8px 18px rgba(196, 130, 69, 0.16);
     }
@@ -2817,6 +2872,8 @@
       .favor-item { padding: 9px; gap: 8px; }
       .favor-portrait-lg { width: 50px; height: 50px; border-radius: 15px; }
       .favor-portrait-lg .portrait-emoji { font-size: 28px; }
+      .favor-portrait-xl { width: 80px; height: 98px; border-radius: 17px; }
+      .favor-portrait-xl .portrait-emoji { font-size: 36px; }
       .favor-name-row strong { font-size: 12px; }
       .favor-story-btn { padding: 3px 6px; }
     }
@@ -3164,7 +3221,7 @@
   <div class="modal" id="favorModal" role="dialog" aria-modal="true" aria-labelledby="favorModalTitle" aria-describedby="favorModalLine">
     <div class="modal-card favor-modal-card">
       <div class="favor-modal-top">
-        <div class="favor-portrait favor-portrait-xl" id="favorPortrait" aria-hidden="true">
+        <div class="favor-portrait favor-portrait-xl js-portrait" id="favorPortrait" aria-hidden="true">
           <span class="portrait-emoji">👧</span>
         </div>
         <div class="favor-modal-head">

@@ -430,6 +430,20 @@
     return els.board.querySelector('.cell[data-idx="' + index + '"]');
   }
 
+  /* 物品单元格内容：原图 <img>（object-fit:contain 居中），加载失败 onerror 回退 emoji */
+  function itemCellHtml(item, chain, name) {
+    if (!chain) return '';
+    const img = chain.image
+      ? '<img class="item-img" src="' + chain.image + '" alt="" aria-hidden="true" ' +
+        'onerror="var f=document.createElement(\'span\');f.className=\'item-emoji\';' +
+        'f.setAttribute(\'aria-hidden\',\'true\');f.textContent=\'' + chain.icon + '\';' +
+        'this.replaceWith(f)" />'
+      : '<span class="item-emoji" aria-hidden="true">' + chain.icon + '</span>';
+    return img +
+      '<span class="item-name">' + name + '</span>' +
+      '<span class="item-level">' + t('levelShort', { level: item.level }) + '</span>';
+  }
+
   function renderBoard() {
     const s = game.state;
     const selectedItem = s.selected >= 0 ? s.items[s.selected] : null;
@@ -447,10 +461,7 @@
         } else if (item) {
           const chain = CONFIG.ItemAt(item.level);
           const name = chain ? CONFIG.itemName(chain, locale) : '';
-          cell.innerHTML =
-            '<span class="item-emoji" aria-hidden="true">' + (chain ? chain.icon : '') + '</span>' +
-            '<span class="item-name">' + name + '</span>' +
-            '<span class="item-level">' + t('levelShort', { level: item.level }) + '</span>';
+          cell.innerHTML = itemCellHtml(item, chain, name);
           cell.style.setProperty('--tint', TINTS[item.level] || '#FFFBF6');
         } else {
           cell.innerHTML = '';
@@ -683,8 +694,15 @@
     const html = CONFIG.Chain.map(function (item) {
       const seen = item.level <= found;
       const name = seen ? CONFIG.itemName(item, locale) : t('chainLocked');
+      /* M15：已发现的条目用物品原图，加载失败/未发现回退 emoji（或「？」） */
+      const iconHtml = seen && item.image
+        ? '<img class="chain-img" src="' + item.image + '" alt="" aria-hidden="true" ' +
+          'onerror="var f=document.createElement(\'span\');f.className=\'chain-emoji\';' +
+          'f.setAttribute(\'aria-hidden\',\'true\');f.textContent=\'' + (seen ? item.icon : '？') + '\';' +
+          'this.replaceWith(f)" />'
+        : '<span class="chain-emoji" aria-hidden="true">' + (seen ? item.icon : '？') + '</span>';
       return '<div class="chain-chip' + (seen ? '' : ' locked') + '" title="' + name + '">' +
-        '<span class="chain-emoji" aria-hidden="true">' + (seen ? item.icon : '？') + '</span>' +
+        iconHtml +
         '<span class="chain-name">' + name + '</span>' +
         '<span class="chain-level">Lv.' + item.level + '</span>' +
         '</div>';
@@ -760,8 +778,16 @@
         '<div class="staff-progress" aria-hidden="true"><i style="width:' +
           (ratio * 100).toFixed(1) + '%"></i></div>';
 
+      /* M15：店员立绘 <img>，未招募也显示（CSS 灰化）；加载失败回退 emoji / ❔ */
+      const avatarEmoji = hired ? def.icon : '❔';
+      const avatarImg = def.image
+        ? '<img class="staff-avatar-img" src="' + def.image + '" alt="" aria-hidden="true"' +
+          ' onerror="var f=document.createElement(\'span\');f.className=\'staff-avatar-fb\';' +
+          'f.textContent=\'' + avatarEmoji + '\';this.replaceWith(f)" />'
+        : '<span class="staff-avatar-fb">' + avatarEmoji + '</span>';
+
       return '<article class="staff-item' + (hired ? ' hired' : '') + '">' +
-        '<div class="staff-avatar" aria-hidden="true">' + (hired ? def.icon : '❔') + '</div>' +
+        '<div class="staff-avatar" aria-hidden="true">' + avatarImg + '</div>' +
         '<div class="staff-main">' +
           '<div class="staff-name-row"><strong>' + staffName(def) + '</strong>' +
             '<span class="staff-tag">' + tag + '</span></div>' +
@@ -803,13 +829,23 @@
     return '--c1:' + pal[0] + ';--c2:' + pal[1];
   }
 
+  /* 立绘 <img>：加载失败时 onerror 就地回退 emoji，保证头像位不空 */
+  function portraitImgHtml(def, imgClass, extraStyle) {
+    return '<img class="' + imgClass + '" src="' + def.portrait + '" alt=""' +
+      (extraStyle ? ' style="' + extraStyle + '"' : '') +
+      ' onerror="this.closest(\'.js-portrait\') && ' +
+      'this.closest(\'.js-portrait\').replaceChildren(' +
+      'Object.assign(document.createElement(\'span\'),' +
+      '{ className: \'portrait-emoji\', textContent: \'' + def.icon + '\' }))" />';
+  }
+
   /* 立绘占位：有 portrait 图就用图，否则大号 emoji + 渐变卡 */
   function portraitHtml(def, extraClass) {
-    const cls = 'favor-portrait' + (extraClass ? ' ' + extraClass : '');
+    const cls = 'favor-portrait js-portrait' + (extraClass ? ' ' + extraClass : '');
     const style = paletteStyle(def.id);
     if (def.portrait) {
       return '<span class="' + cls + '" style="' + style + '">' +
-        '<img class="portrait-img" src="' + def.portrait + '" alt="" />' +
+        portraitImgHtml(def, 'portrait-img') +
         '</span>';
     }
     return '<span class="' + cls + '" style="' + style + '">' +
@@ -932,9 +968,9 @@
     return '<article class="order-item' + (order.urgent ? ' urgent' : '') + '"' +
         ' data-order-index="' + index + '">' +
       '<div class="order-top">' +
-        '<div class="order-avatar" style="' + paletteStyle(def.id) + '" aria-hidden="true">' +
+        '<div class="order-avatar js-portrait" style="' + paletteStyle(def.id) + '" aria-hidden="true">' +
           (def.portrait
-            ? '<img class="order-avatar-img" src="' + def.portrait + '" alt="" />'
+            ? portraitImgHtml(def, 'order-avatar-img')
             : def.icon) +
         '</div>' +
         '<div class="order-person">' +
@@ -951,7 +987,12 @@
       '</div>' +
       '<p class="order-greet">' + customerGreet(def, order.level) + '</p>' +
       '<div class="order-demand">' +
-        '<span class="order-demand-icon" aria-hidden="true">' + (chain ? chain.icon : '') + '</span>' +
+        (chain && chain.image
+          ? '<img class="order-demand-img" src="' + chain.image + '" alt="" aria-hidden="true" ' +
+            'onerror="var f=document.createElement(\'span\');f.className=\'order-demand-icon\';' +
+            'f.setAttribute(\'aria-hidden\',\'true\');f.textContent=\'' + chain.icon + '\';' +
+            'this.replaceWith(f)" />'
+          : '<span class="order-demand-icon" aria-hidden="true">' + (chain ? chain.icon : '') + '</span>') +
         '<span class="order-demand-text">' +
           t('orderDemand', { count: order.count, name: nameOf(order.level) }) +
         '</span>' +
@@ -2056,7 +2097,7 @@
     if (els.favorPortrait) {
       els.favorPortrait.setAttribute('style', paletteStyle(def.id));
       els.favorPortrait.innerHTML = def.portrait
-        ? '<img class="portrait-img" src="' + def.portrait + '" alt="" />'
+        ? portraitImgHtml(def, 'portrait-img', 'object-position:top')
         : '<span class="portrait-emoji" aria-hidden="true">' + def.icon + '</span>';
     }
     if (els.favorModalLevel) els.favorModalLevel.textContent = 'Lv.' + level;

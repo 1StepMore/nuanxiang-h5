@@ -354,6 +354,7 @@
   const STAFF = [
     {
       id: 'xiaoman', icon: '🎀', name: '小满', nameEn: 'Mia',
+      image: 'image/staff/staff_xiaoman.png',
       effect: 'automerge',
       desc: '每 30 秒自动合成一对相邻同级物品（Lv1-3）',
       descEn: 'Auto-merges an adjacent matching pair every 30s (Lv1-3)',
@@ -371,6 +372,7 @@
     },
     {
       id: 'acheng', icon: '🌿', name: '阿澄', nameEn: 'Claire',
+      image: 'image/staff/staff_acheng.png',
       effect: 'expbuff',
       desc: '小屋经验获取 +10%',
       descEn: 'Cottage XP gain +10%',
@@ -388,6 +390,7 @@
     },
     {
       id: 'laozhou', icon: '🧮', name: '老周', nameEn: 'Walter',
+      image: 'image/staff/staff_laozhou.png',
       effect: 'producebuff',
       desc: '合成疗愈值产出 +15%',
       descEn: 'Merge heal output +15%',
@@ -405,6 +408,7 @@
     },
     {
       id: 'wangshen', icon: '🧹', name: '王婶', nameEn: 'Hattie',
+      image: 'image/staff/staff_wangshen.png',
       effect: 'cleanup',
       desc: '棋盘 ≥75% 满时，每 60 秒收走 1 个原料，换 8 疗愈值',
       descEn: 'When the board is ≥75% full, clears 1 ingredient every 60s for 8 heal',
@@ -422,6 +426,7 @@
     },
     {
       id: 'deputy', icon: '📋', name: '副店长', nameEn: 'Sam',
+      image: 'image/staff/staff_deputy.png',
       effect: 'offline',
       desc: '离线收益 ×2',
       descEn: 'Offline gift ×2 — the Deputy minds the shop while you rest.',
@@ -440,13 +445,13 @@
   ];
 
   /* ---------- 顾客（5 人，照抄 M3 规格 / ref Config.lua） ----------
-   * 头像先用 emoji 占位，image 字段留好给后续美术替换。
+   * portrait 接原二次元立绘（image/customer/*.png）；icon 留作 img.onerror / 无图时的 emoji 兜底。
    */
   const CUSTOMERS = [
     {
       id: 'xiaocheng', name: '小澄', nameEn: 'Lily', icon: '👧',
       image: 'image/customer/xiaocheng.png',
-      portrait: '',
+      portrait: 'image/customer/xiaocheng.png',
       minLevel: 2, wantLevels: [2, 3, 4],
       greet: '店主姐姐！%s来一份呗～',
       greetEn: 'Shopkeeper sis! Could I get a %s?',
@@ -456,7 +461,7 @@
     {
       id: 'shenxubai', name: '沈叙白', nameEn: 'Julian', icon: '🧑‍🦱',
       image: 'image/customer/shenxubai.png',
-      portrait: '',
+      portrait: 'image/customer/shenxubai.png',
       minLevel: 5, wantLevels: [5, 6, 7],
       greet: '……打扰了。\n想找一束%s，可以吗？',
       greetEn: '…Sorry to bother you.\nI’m looking for a %s. Is that possible?',
@@ -466,7 +471,7 @@
     {
       id: 'guzhixing', name: '顾之行', nameEn: 'Adrian', icon: '🧑‍🎨',
       image: 'image/customer/guzhixing.png',
-      portrait: '',
+      portrait: 'image/customer/guzhixing.png',
       minLevel: 8, wantLevels: [8, 9],
       greet: '我想要一份%s。\n别问用途，配方即语言。',
       greetEn: 'I’d like a %s.\nDon’t ask what for — the formula is the language.',
@@ -476,7 +481,7 @@
     {
       id: 'luchen', name: '陆沉', nameEn: 'Marcus', icon: '🧔',
       image: 'image/customer/luchen.png',
-      portrait: '',
+      portrait: 'image/customer/luchen.png',
       minLevel: 10, wantLevels: [10, 11],
       greet: '开民宿的，想订一批%s。\n客人们总问，这味道哪来的。',
       greetEn: 'I run a guesthouse and want to order a batch of %s.\nGuests keep asking where that scent comes from.',
@@ -486,7 +491,7 @@
     {
       id: 'wuming', name: '无名调香师', nameEn: 'The Nameless Perfumer', icon: '🎭',
       image: 'image/customer/wuming.png',
-      portrait: '',
+      portrait: 'image/customer/wuming.png',
       minLevel: 12, wantLevels: [12],
       greet: '……我要「疗愈之香」。\n你应该，还没有调出来过。',
       greetEn: '…I want the “Scent of Healing.”\nYou shouldn’t have made it yet.',
