@@ -122,6 +122,7 @@
     exchangeFull:    { en: 'Energy is full.', zh: '体力已满。' },
     exchangeToggle:  { en: '⚡ Heal → Energy', zh: '⚡ 兑换体力' },
     exchangeNextHint: { en: 'Next: {cost} heal', zh: '下次：{cost} 疗愈值' },
+    exchangeAdHint:  { en: '💡 Watching an ad gives free +15 energy — a better deal →', zh: '💡 看广告可免费 +15 体力，更划算 →' },
     dexCollapse:     { en: 'Collapse', zh: '收起' },
 
     /* --- M2 员工 --- */
@@ -266,34 +267,8 @@
     rewardFavorText: { en: '+{n} favor coupon', zh: '+{n} 好感券' },
     rewardFavorPlural:{ en: '+{n} favor coupons', zh: '+{n} 好感券' },
 
-    /* --- M7 邀请 / 装饰 --- */
-    m7Note:          { en: 'M7 · invites & decor', zh: 'M7 · 邀请与装饰' },
-    tabInvite:       { en: '💌 Invite', zh: '💌 邀请' },
+    /* --- M7 装饰（M22 起邀请功能已移除，invite 文案一并下线）--- */
     tabDecor:        { en: '✨ Decor', zh: '✨ 装饰' },
-
-    inviteEyebrow:   { en: 'Friends & Codes', zh: 'Friends & Codes' },
-    inviteTitle:     { en: 'Invite Friends', zh: '邀请好友' },
-    inviteCountBadge:{ en: 'Invited {n}', zh: '已邀请 {n} 位' },
-    inviteCountText: { en: 'Invited {n} · Share my code', zh: '已邀请 {n} 位 · 分享我的码' },
-    inviteMyCode:    { en: 'My invite code', zh: '我的邀请码' },
-    inviteCopy:      { en: 'Copy', zh: '复制' },
-    inviteCopied:    { en: 'Invite code copied!', zh: '邀请码已复制！' },
-    inviteCopyFail:  { en: 'Copy failed — long-press the code to copy.', zh: '复制失败，可长按邀请码手动复制。' },
-    inviteBindLabel: { en: "A friend's invite code", zh: '输入好友邀请码' },
-    inviteBindBtn:   { en: 'Bind', zh: '绑定' },
-    inviteBindHint:  { en: 'New players (≤10 merges) who have not bound a code can claim 200 heal + 20 energy.', zh: '仅新手(合成≤10)且未绑定可绑定，可得 200 疗愈 +20 体力。' },
-    inviteBindHintBound:{ en: 'Bound to {code}. Thanks for joining through a friend!', zh: '已绑定好友邀请码 {code}，谢谢通过好友加入！' },
-    inviteBindHintLocked:{ en: 'Binding is only for new players (≤10 merges) who have not bound a code.', zh: '仅新手(合成≤10)且未绑定可绑定。' },
-    inviteBindSuccess:{ en: 'Invite bound! +{heal} heal · +{energy} energy', zh: '邀请绑定成功！+{heal} 疗愈 · +{energy} 体力' },
-    inviteBindAlready:{ en: 'You have already bound a friend code.', zh: '已经绑定过好友邀请码啦。' },
-    inviteBindNewbie:{ en: 'Only new players (≤10 merges) can bind a code.', zh: '仅新手(合成≤10)且未绑定可绑定。' },
-    inviteBindEmpty: { en: 'Enter a friend invite code first.', zh: '请先输入好友邀请码。' },
-    inviteBindOwn:   { en: 'That is your own code — ask a friend for theirs.', zh: '这是你自己的邀请码，请输入好友的。' },
-    inviteBoundLabel:{ en: 'Bound friend code', zh: '已绑定好友码' },
-    inviteSimulate:{ en: 'Demo: simulate a friend joining', zh: '演示：模拟好友加入' },
-    inviteBackendNote:{ en: 'This is a local single-device MVP. Cross-device invite stats need a backend.', zh: '单机本地闭环演示；跨设备邀请统计需后端。' },
-    inviteSuccess:   { en: 'A friend joined with your code! +{heal} heal', zh: '好友用你的邀请码加入啦！+{heal} 疗愈' },
-    inviteShareHint: { en: 'Share your code with a friend. When they join, you earn 150 heal.', zh: '把邀请码分享给好友，对方加入后你可获得 150 疗愈值。' },
 
     decorEyebrow:    { en: 'Cottage Makeover', zh: 'Cottage Makeover' },
     decorTitle:      { en: 'Decor Shop', zh: '小屋装饰' },
@@ -373,10 +348,6 @@
       en: '【Tasks】: finish dailies, claim achievements and sign in every day — free Heal!',
       zh: '【任务】做每日任务、领成就、天天签到，白嫖疗愈值！'
     },
-    tourInvite: {
-      en: '【Invite】 — share your invite code with friends; both of you earn rewards.',
-      zh: '【邀请】把邀请码分享给朋友，双方都有奖励～'
-    },
     tourDecor: {
       en: '【Decor】 — spend stardust styling up the shop; every piece makes bonds grow faster.',
       zh: '【装饰】用星砂装点小店，每添一件好感涨得更快！'
@@ -395,7 +366,44 @@
     tourSkip:        { en: 'Skip', zh: '跳过' },
     tourFinish:      { en: "Let's go!", zh: '去试试吧！' },
     tourReplay:      { en: "Mia's Tour", zh: '小满导览' },
-    tourDoneToast:   { en: 'Tour complete — Mia is on duty to help you merge!', zh: '导览完成！小满在岗帮你合成～' }
+    tourDoneToast:   { en: 'Tour complete — Mia is on duty to help you merge!', zh: '导览完成！小满在岗帮你合成～' },
+
+    /* --- M23 情境导演（小满便签气泡）--- */
+    directorTitle:   { en: "Mia's Note", zh: '小满便签' },
+    directorOk:      { en: 'Got it ×', zh: '知道了×' },
+    directorGo:      { en: 'Take a look ▸', zh: '去看看▸' },
+    directorSpendHealFirst: {
+      en: 'Heal is not just for energy — visit 【Decor】 and spend stardust-wise!',
+      zh: '疗愈值不光能换体力，还能去装饰页买装饰～'
+    },
+    directorFirstTicket: {
+      en: 'You got an ad ticket! 【Staff】 page → fast-recruit to save Heal!',
+      zh: '你有广告券啦！员工页能【快速招募】省疗愈值～'
+    },
+    directorTaskReward: {
+      en: 'There are rewards waiting in 【Tasks】 — go claim them!',
+      zh: '任务里有奖励可以领哦～'
+    },
+    directorDecorAffordable: {
+      en: 'Stardust is enough for decor! Each piece adds +5% bonds and looks lovely!',
+      zh: '星砂够买装饰了，每件好感+5%，还更好看！'
+    },
+    directorDexMilestone: {
+      en: 'New fragrance discovered! Tap the 【Dex】 up top to see your collection!',
+      zh: '合出了新香薰！点顶部图鉴看收集进度～'
+    },
+    directorEnergyEmptyAd: {
+      en: 'Out of energy? Watch an ad for +15 energy right away!',
+      zh: '体力空了？看广告立刻 +15 体力～'
+    },
+    directorFavorReady: {
+      en: '{name} is ready — unlock a new story on the 【Bond】 page!',
+      zh: '{name} 好感够了，去好感页解锁新剧情～'
+    },
+    directorHealHoard: {
+      en: 'Quite a pile of Heal saved up — exchange it, buy decor, or turn it into stardust!',
+      zh: '疗愈值攒了不少，去兑换/装饰/换星砂花一花～'
+    }
   };
 
   /* ---------- 合成链（12 级） ---------- */

@@ -165,7 +165,10 @@
         tutorialDone: false,     // 完成后不再出现；旧档读档时默认 true
 
         /* --- M21 小满导览 --- */
-        tourDone: false          // 导览看过/跳过后 true，不再自动弹出；旧档读档时默认 true
+        tourDone: false,         // 导览看过/跳过后 true，不再自动弹出；旧档读档时默认 true
+
+        /* --- M23 情境导演 --- */
+        directorSeen: {}         // 已弹出过的便签 id → true，每条只弹一次（持久化）
       };
     }
 
@@ -2241,7 +2244,10 @@
         tutorialDone: this.state.tutorialDone,
 
         /* --- M21 小满导览 --- */
-        tourDone: this.state.tourDone
+        tourDone: this.state.tourDone,
+
+        /* --- M23 情境导演：已弹过的便签 id（对象浅拷贝） --- */
+        directorSeen: Object.assign({}, this.state.directorSeen)
       };
 
       try {
@@ -2375,6 +2381,15 @@
         s.tourDone = true;
       } else {
         s.tourDone = parsed.tourDone === true;
+      }
+
+      /* M23：情境导演已看过列表（旧档缺省 → 保持 {}，全部重新可弹） */
+      if (parsed.directorSeen && typeof parsed.directorSeen === 'object') {
+        const seen = {};
+        Object.keys(parsed.directorSeen).forEach(function (k) {
+          if (parsed.directorSeen[k] === true) seen[k] = true;
+        });
+        s.directorSeen = seen;
       }
 
       if (s.todayDate !== dateKey(now)) {
@@ -2776,6 +2791,35 @@
       return { ok: true, done: true };
     }
 
+    /* ---------- M23 情境导演 ---------- */
+    /* 某便签是否已弹出过（每次只弹一次） */
+    directorIsSeen(id) {
+      const seen = this.state.directorSeen;
+      return !!(seen && seen[id]);
+    }
+
+    /* 标记便签已看过并持久化（游戏内「知道了」/「去看看」都会调用） */
+    directorMarkSeen(id) {
+      const s = this.state;
+      if (!s.directorSeen || typeof s.directorSeen !== 'object') s.directorSeen = {};
+      if (s.directorSeen[id]) return false;
+      s.directorSeen[id] = true;
+      this.save();
+      this._changed('director', { id: id, seen: true });
+      return true;
+    }
+
+    /* 测试钩子：批量标记（不触发 change 事件） */
+    directorMarkSeenBulk(ids) {
+      const s = this.state;
+      if (!s.directorSeen || typeof s.directorSeen !== 'object') s.directorSeen = {};
+      (Array.isArray(ids) ? ids : []).forEach(function (id) {
+        if (id) s.directorSeen[id] = true;
+      });
+      this.save();
+      return Object.assign({}, s.directorSeen);
+    }
+
     /* 调试/测试用：状态快照（不含内部 id） */
     snapshot() {
       return {
@@ -2835,6 +2879,7 @@
         todayAdsWatched: this.state.todayAdsWatched,
         tutorialStep: this.state.tutorialStep,
         tutorialDone: this.state.tutorialDone,
+        directorSeen: Object.assign({}, this.state.directorSeen),
         maxEnergy: this.maxEnergy(),
         pendingOffline: this.pendingOffline ? Object.assign({}, this.pendingOffline) : null
       };

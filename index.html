@@ -432,6 +432,25 @@
       box-shadow: none;
     }
 
+    /* M22 交叉导流：兑换体力弹层里的「看广告更划算」入口（占整行，紧凑） */
+    .exchange-ad-hint {
+      flex: 1 1 100%;
+      min-height: 30px;
+      padding: 5px 10px;
+      border: 1px dashed #F0CFA8;
+      border-radius: 11px;
+      background: rgba(255, 253, 249, 0.9);
+      color: #A2642F;
+      font: inherit;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .exchange-ad-hint:active { transform: scale(0.98); background: #FFF1E0; }
+
     /* ---------------- Board ---------------- */
     .board-card {
       margin-top: 12px;
@@ -2678,159 +2697,135 @@
     .toast.good { background: rgba(104, 137, 76, 0.96); }
     .toast.warn { background: rgba(176, 103, 55, 0.96); }
 
-    /* ---------------- M7 Invite / Decor ---------------- */
-    .invite-card,
+    /* ---------------- M23 情境导演（小满便签气泡） ---------------- */
+    /* 容器不拦截点击；便签本体可点。fixed 右下角，出现时给页面底部让位，
+     * 保证不遮棋盘 / 主按钮 / 页签栏（主操作区）。 */
+    .director-layer {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 57;
+      pointer-events: none; /* 层永远不拦点击 */
+      display: flex;
+      justify-content: flex-end;
+      padding: 0 8px calc(12px + var(--safe-bottom)) 8px;
+    }
+    .director-layer[aria-hidden="true"] { display: none; }
+
+    .director-note {
+      pointer-events: none; /* 隐藏/退场态不拦点击 */
+      width: min(78vw, 320px);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 11px 9px;
+      border: 1.5px dashed #E3B683;
+      border-radius: 3px 18px 18px 18px;
+      background: #FFF8E8;
+      box-shadow: 0 12px 30px rgba(122, 74, 30, 0.30);
+      opacity: 0;
+      transform: translateY(10px) rotate(2deg);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .director-note.show {
+      opacity: 1;
+      transform: translateY(0) rotate(1.2deg);
+      pointer-events: auto; /* 可见时可点 */
+    }
+
+    .director-avatar {
+      position: relative;
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #FFE9CB;
+      border: 1.5px solid #F3C992;
+      overflow: hidden;
+    }
+    .director-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .director-avatar-emoji {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .director-avatar-fb img { display: none; }
+    .director-avatar-fb .director-avatar-emoji { display: flex; }
+
+    .director-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .director-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #B07A45;
+      letter-spacing: 0.4px;
+    }
+    .director-text {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #5E4227;
+      font-weight: 600;
+      overflow-wrap: break-word;
+    }
+    .director-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 1px;
+    }
+    .director-btn {
+      flex: 0 0 auto;
+      min-height: 28px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .director-btn:active { transform: scale(0.96); }
+    .director-btn.ghost {
+      background: #F1E4CF;
+      color: #7A573C;
+    }
+    .director-btn.ghost:hover { filter: brightness(0.97); }
+    .director-btn.primary {
+      background: linear-gradient(135deg, #F2A25C, #E8863F);
+      color: #FFF9F2;
+      box-shadow: 0 3px 8px rgba(232, 134, 63, 0.35);
+    }
+    .director-btn.primary:hover { filter: brightness(1.05); }
+    .director-btn[hidden] { display: none; }
+
+    /* 便签出现时给页面底部让位（便签高约 95px + 底距 + 余量），
+     * 滚动到底部等自然停靠位时主操作区完全不被遮挡 */
+    body.director-on .app {
+      padding-bottom: calc(160px + var(--safe-bottom)) !important;
+    }
+
+    /* ---------------- M7 Decor ---------------- */
     .decor-card {
       padding: 13px 12px 14px;
       border: 1px solid #F7E6D6;
       border-radius: 20px;
       background: rgba(255, 255, 255, 0.76);
       box-shadow: var(--shadow-soft);
-    }
-
-    .invite-share-hint {
-      margin: 2px 2px 10px;
-      color: #8E735C;
-      font-size: 10.5px;
-      line-height: 1.6;
-    }
-
-    .invite-code-box {
-      padding: 12px 12px 11px;
-      border: 1px solid #F7DFC5;
-      border-radius: 17px;
-      background: linear-gradient(150deg, #FFF8EC, #FFEEDB);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    }
-
-    .invite-code-label {
-      display: block;
-      color: #A28167;
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .invite-code-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 6px 0 5px;
-    }
-
-    .invite-code {
-      flex: 1;
-      min-width: 0;
-      color: #7A4A1E;
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 0.28em;
-      line-height: 1.15;
-      word-break: break-all;
-    }
-
-    .invite-copy {
-      flex: 0 0 auto;
-      min-height: 34px;
-      padding: 0 13px;
-      border: 1px solid #EFC38D;
-      border-radius: 11px;
-      background: #FFFDF9;
-      color: #A55F22;
-      font: inherit;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-
-    .invite-copy:active { transform: scale(0.96); background: #FFF3E2; }
-
-    .invite-count-text {
-      display: block;
-      color: #A28167;
-      font-size: 10px;
-      font-weight: 600;
-    }
-
-    .invite-bind-label {
-      display: block;
-      margin: 13px 2px 6px;
-      color: #5A412D;
-      font-size: 11.5px;
-      font-weight: 800;
-    }
-
-    .invite-bind-row {
-      display: flex;
-      align-items: stretch;
-      gap: 7px;
-    }
-
-    .invite-input {
-      flex: 1;
-      min-width: 0;
-      min-height: 42px;
-      padding: 0 12px;
-      border: 1px solid #EFDAC5;
-      border-radius: 12px;
-      background: #FFFDF9;
-      color: #5A412D;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      outline: none;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .invite-input:focus {
-      border-color: #F0B575;
-      box-shadow: 0 0 0 3px rgba(242, 162, 92, 0.16);
-    }
-
-    .invite-input:disabled {
-      background: #F7EFE5;
-      color: #B6A18E;
-      letter-spacing: 0.08em;
-    }
-
-    .invite-bind-btn {
-      flex: 0 0 auto;
-      min-width: 70px;
-      min-height: 42px;
-      padding: 0 13px;
-      font-size: 12px;
-    }
-
-    .invite-hint {
-      margin: 7px 2px 0;
-      color: #A28167;
-      font-size: 9.5px;
-      line-height: 1.55;
-    }
-
-    .invite-bound {
-      margin: 7px 2px 0;
-      padding: 6px 9px;
-      border: 1px dashed #EFC9A0;
-      border-radius: 10px;
-      background: #FFF7EC;
-      color: #9A6A3C;
-      font-size: 9.5px;
-      font-weight: 600;
-    }
-
-    .invite-bound b { color: #7A4A1E; letter-spacing: 0.12em; }
-
-    .invite-backend-note {
-      margin: 10px 2px 0;
-      color: #B7A18D;
-      font-size: 9px;
-      line-height: 1.5;
     }
 
     .decor-bonus-note {
@@ -3092,8 +3087,6 @@
       .view-tab:lang(en) { font-size: 8.5px; }
       .wallet-row { gap: 4px; }
       .wallet-row .currency-chip { min-height: 24px; padding: 2px 8px; font-size: 9.5px; }
-      .invite-code { font-size: 18px; letter-spacing: 0.2em; }
-      .invite-bind-btn { min-width: 62px; padding: 0 10px; }
       .decor-icon { width: 38px; height: 38px; font-size: 21px; }
       .tutorial-bubble { width: calc(100vw - 20px); padding: 12px 13px 11px; }
       .tutorial-text { font-size: 12.5px; }
@@ -3459,7 +3452,7 @@
       #panelMerge[hidden] { display: block !important; }
 
       #panelStaff, #panelCustomers, #panelFavor,
-      #panelTasks, #panelInvite, #panelDecor {
+      #panelTasks, #panelDecor {
         grid-column: 2;
         grid-row: 2 / 4;
       }
@@ -3473,6 +3466,9 @@
       .app:not(:has(.tab-panel:not(#panelMerge):not([hidden]))) #panelCustomers[hidden] {
         display: block !important;
       }
+
+      /* M22：桌面隐藏「合成」页签（棋盘常驻左栏，右栏只能切其它页签） */
+      .view-tabs [data-tab="merge"] { display: none; }
 
       .hero-title h1 { font-size: 26px; }
       .stat-value { font-size: 24px; }
@@ -3520,7 +3516,7 @@
       #panelMerge[hidden] { display: block !important; }
 
       #panelStaff, #panelCustomers, #panelFavor,
-      #panelTasks, #panelInvite, #panelDecor {
+      #panelTasks, #panelDecor {
         grid-column: 2;
         grid-row: 2 / 4;
       }
@@ -3558,6 +3554,20 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.001ms !important;
       }
+    }
+
+    /* M23：小屏便签再紧凑一点（360/390 不溢出） */
+    @media (max-width: 480px) {
+      .director-note { width: calc(100vw - 20px); padding: 9px 10px 8px; gap: 8px; }
+      .director-avatar { width: 40px; height: 40px; }
+      .director-text { font-size: 11.5px; }
+      .director-btn { min-height: 26px; font-size: 10.5px; padding: 0 10px; }
+    }
+
+    /* M23：桌面双栏（≥1025px / 横屏）便签固定右下角，底部让位更大一点；
+     * 便签宽度收窄，配合底部让位与棋盘/右栏互不重叠 */
+    @media (min-width: 1025px), (orientation: landscape) and (max-height: 520px) and (min-width: 480px) {
+      .director-note { width: 300px; }
     }
   </style>
 </head>
@@ -3617,6 +3627,10 @@
           <span class="exchange-next" id="exchangeNext"></span>
         </div>
         <button type="button" class="exchange-btn" id="exchangeBtn">兑换体力</button>
+        <!-- M22 交叉导流：不改兑换数值，仅提示广告渠道更划算（复用 onAdClick 的 +15 体力广告） -->
+        <button type="button" class="exchange-ad-hint" id="exchangeAdHint">
+          <span id="exchangeAdHintText">💡 看广告可免费 +15 体力，更划算 →</span>
+        </button>
       </div>
 
       <div class="wallet-row" aria-live="polite">
@@ -3633,7 +3647,6 @@
         <button type="button" class="view-tab" id="tabCustomers" data-tab="customers" aria-pressed="false">🛎️ 顾客</button>
         <button type="button" class="view-tab" id="tabFavor" data-tab="favor" aria-pressed="false">💞 好感</button>
         <button type="button" class="view-tab" id="tabTasks" data-tab="tasks" aria-pressed="false">🎯 任务</button>
-        <button type="button" class="view-tab" id="tabInvite" data-tab="invite" aria-pressed="false">💌 邀请</button>
         <button type="button" class="view-tab" id="tabDecor" data-tab="decor" aria-pressed="false">✨ 装饰</button>
       </nav>
 
@@ -3747,40 +3760,6 @@
         </section>
       </div>
 
-      <div class="tab-panel" id="panelInvite" hidden>
-        <section class="invite-card" aria-labelledby="inviteTitle">
-          <div class="task-head">
-            <div>
-              <span class="eyebrow" id="inviteEyebrow">Friends &amp; Codes</span>
-              <h2 id="inviteTitle">邀请好友</h2>
-            </div>
-            <span class="favor-ticket-chip" id="inviteCountBadge">已邀请 0 位</span>
-          </div>
-
-          <p class="invite-share-hint" id="inviteShareHint">把邀请码分享给好友，对方加入后你可获得 150 疗愈值。</p>
-
-          <div class="invite-code-box">
-            <span class="invite-code-label" id="inviteMyCodeLabel">我的邀请码</span>
-            <div class="invite-code-row">
-              <strong class="invite-code" id="myInviteCode">------</strong>
-              <button type="button" class="invite-copy" id="copyInviteBtn">复制</button>
-            </div>
-            <span class="invite-count-text" id="inviteCountText">已邀请 0 位 · 分享我的码</span>
-          </div>
-
-          <label class="invite-bind-label" id="inviteBindLabel" for="inviteInput">输入好友邀请码</label>
-          <div class="invite-bind-row">
-            <input class="invite-input" id="inviteInput" type="text" maxlength="6"
-              autocapitalize="characters" autocomplete="off" spellcheck="false"
-              inputmode="text" placeholder="ABC123" aria-label="好友邀请码" />
-            <button type="button" class="btn btn-primary invite-bind-btn" id="bindInviteBtn">绑定</button>
-          </div>
-          <p class="invite-hint" id="inviteBindHint">仅新手(合成≤10)且未绑定可绑定，可得 200 疗愈 +20 体力。</p>
-          <p class="invite-bound" id="inviteBoundRow" hidden><span id="inviteBoundLabel"></span> <b id="inviteBoundCode"></b></p>
-          <p class="invite-backend-note" id="inviteBackendNote">单机本地闭环演示；跨设备邀请统计需后端。</p>
-        </section>
-      </div>
-
       <div class="tab-panel" id="panelDecor" hidden>
         <section class="decor-card" aria-labelledby="decorTitle">
           <div class="task-head">
@@ -3829,6 +3808,25 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- M23 情境导演：小满便签气泡（非模态，容器不拦截点击，气泡本体可点） -->
+  <div class="director-layer" id="directorLayer" aria-hidden="true">
+    <div class="director-note" id="directorNote" role="status" aria-labelledby="directorText" hidden>
+      <div class="director-avatar" aria-hidden="true">
+        <img src="image/staff/staff_xiaoman.png" alt=""
+          onerror="this.parentElement.classList.add('director-avatar-fb');this.remove();" />
+        <span class="director-avatar-emoji" aria-hidden="true">🎀</span>
+      </div>
+      <div class="director-body">
+        <strong class="director-title" id="directorTitle">小满便签</strong>
+        <p class="director-text" id="directorText" aria-live="polite"></p>
+        <div class="director-actions">
+          <button type="button" class="director-btn ghost" id="directorOk">知道了×</button>
+          <button type="button" class="director-btn primary" id="directorGo" hidden>去看看▸</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="tutorial-bubble" id="tutorialBubble" role="dialog" aria-live="polite" aria-labelledby="tutorialText" hidden>
     <div class="tutorial-topline">
       <span class="tutorial-step-label" id="tutorialStepLabel">Step 1/9</span>
@@ -3853,7 +3851,7 @@
       <div class="tour-body">
         <div class="tour-topline">
           <span class="tour-name" id="tourName">小满</span>
-          <span class="tour-step-label" id="tourStepLabel">导览 1/11</span>
+          <span class="tour-step-label" id="tourStepLabel">导览 1/10</span>
           <button type="button" class="tour-skip" id="tourSkip">跳过</button>
         </div>
         <p class="tour-text" id="tourText"></p>
