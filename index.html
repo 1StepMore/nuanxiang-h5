@@ -2890,6 +2890,184 @@
       .item-name { font-size: 11px; }
     }
 
+    /* ---------------- M16：响应式分层 ---------------- */
+
+    /* M16：大屏手机 / 折叠屏展开（481–768）：加宽 + 字号/间距放大 */
+    @media (min-width: 481px) and (max-width: 768px) {
+      .app {
+        max-width: 640px;
+        padding: 18px 18px calc(30px + var(--safe-bottom));
+      }
+
+      .hero { padding: 18px 18px 16px; }
+      .hero-title h1 { font-size: 24px; }
+      .stat { padding: 9px 9px 8px; }
+      .stat-value { font-size: 22px; }
+      .board-card { padding: 16px 14px 14px; }
+      .board { gap: 7px; }
+      .cell { border-radius: 14px; }
+      .btn { font-size: 13px; min-height: 58px; }
+      .view-tab { font-size: 12.5px; }
+    }
+
+    /* M16：平板（769–1024）：单列加宽 */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .app {
+        max-width: 800px;
+        padding: 22px 20px calc(32px + var(--safe-bottom));
+      }
+
+      .hero { padding: 20px 20px 18px; }
+      .hero-title h1 { font-size: 26px; }
+      .stat-value { font-size: 24px; }
+      .board-card { padding: 18px 16px 16px; }
+      .board { gap: 8px; }
+      .cell { border-radius: 15px; }
+      .item-emoji { font-size: 40px; }
+      .item-name { font-size: 11.5px; }
+      .btn { font-size: 13.5px; min-height: 60px; }
+      .view-tab { font-size: 13px; }
+    }
+
+    /* M16：桌面双栏（>1024）：左栏 = 顶栏 + 常驻合成台，右栏 = 当前页签内容；
+       背景竖图改为居中限高 + 两侧暖色渐隐，避免 768 宽竖图被 cover 拉糊 */
+    @media (min-width: 1025px) {
+      body::after {
+        background-image:
+          linear-gradient(90deg, var(--cream) 0%, rgba(255, 250, 242, 0) 26%, rgba(255, 250, 242, 0) 74%, var(--cream) 100%),
+          url('image/bg/bg_shop.jpg');
+        background-size: 100% 100%, auto 118%;
+        background-position: center, center top;
+        background-repeat: no-repeat, no-repeat;
+      }
+
+      .app {
+        max-width: 1120px;
+        display: grid;
+        grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr auto;
+        gap: 6px 22px;
+        align-items: start;
+        padding: 20px 20px calc(30px + var(--safe-bottom));
+      }
+
+      /* main 只做语义容器：让页签与面板直接参与 .app 的网格布局 */
+      .app > main { display: contents; }
+
+      .app > main > .view-tabs {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        margin: 0;
+      }
+
+      .app > header.hero {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      /* 桌面端合成台常驻左栏（覆盖 [hidden]），右栏随页签切换 */
+      #panelMerge {
+        grid-column: 1;
+        grid-row: 3;
+      }
+
+      #panelMerge[hidden] { display: block !important; }
+
+      #panelStaff, #panelCustomers, #panelFavor, #panelShop,
+      #panelTasks, #panelInvite, #panelDecor {
+        grid-column: 2;
+        grid-row: 2 / 4;
+      }
+
+      .app > main > .footer {
+        grid-column: 1 / -1;
+        grid-row: 4;
+      }
+
+      /* 仅合成页可见时，右栏默认展示顾客订单（核心循环信息常驻） */
+      .app:not(:has(.tab-panel:not(#panelMerge):not([hidden]))) #panelCustomers[hidden] {
+        display: block !important;
+      }
+
+      .hero-title h1 { font-size: 26px; }
+      .stat-value { font-size: 24px; }
+      .board-card { padding: 18px 16px 16px; }
+      .board { gap: 8px; }
+      .cell { border-radius: 15px; }
+      .item-emoji { font-size: 40px; }
+      .item-name { font-size: 11.5px; }
+      .btn { font-size: 13.5px; min-height: 60px; }
+      .view-tab { font-size: 13px; }
+    }
+
+    /* M16：横屏手机（landscape 且高度 ≤520）：紧凑双栏，棋盘居左、页签内容居右 */
+    @media (orientation: landscape) and (max-height: 520px) and (min-width: 480px) {
+      .app {
+        max-width: 980px;
+        display: grid;
+        grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr auto;
+        gap: 4px 14px;
+        align-items: start;
+        padding: 8px 10px calc(10px + var(--safe-bottom));
+      }
+
+      .app > main { display: contents; }
+
+      .app > main > .view-tabs {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        margin: 0 0 2px;
+        padding: 4px;
+      }
+
+      .app > header.hero {
+        grid-column: 1;
+        grid-row: 2;
+        padding: 9px 12px 8px;
+      }
+
+      #panelMerge {
+        grid-column: 1;
+        grid-row: 3;
+      }
+
+      #panelMerge[hidden] { display: block !important; }
+
+      #panelStaff, #panelCustomers, #panelFavor, #panelShop,
+      #panelTasks, #panelInvite, #panelDecor {
+        grid-column: 2;
+        grid-row: 2 / 4;
+      }
+
+      .app > main > .footer {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        padding-top: 6px;
+      }
+
+      /* 仅合成页可见时，右栏默认展示顾客订单（核心循环信息常驻） */
+      .app:not(:has(.tab-panel:not(#panelMerge):not([hidden]))) #panelCustomers[hidden] {
+        display: block !important;
+      }
+
+      .hero-title h1 { font-size: 17px; }
+      .hero-title p { display: none; }
+      .stat { padding: 6px 6px 5px; }
+      .stat-value { font-size: 15px; }
+      .currency-chip { padding: 2px 6px; font-size: 9px; }
+      .board-card { padding: 10px 10px 9px; margin-top: 8px; }
+      .board { gap: 4px; }
+      .cell { border-radius: 10px; }
+      .item-emoji { font-size: 26px; }
+      .item-name { font-size: 8px; }
+      .actions { gap: 6px; margin-top: 8px; }
+      .btn { font-size: 11.5px; min-height: 42px; }
+      .btn small { font-size: 9px; }
+      .view-tab { min-width: 48px; font-size: 10.5px; }
+      .chain-card { margin-top: 8px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.001ms !important;
