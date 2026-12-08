@@ -2542,7 +2542,23 @@
     if (storyIndex < 0) storyIndex = 0;
     if (storyIndex > pages.length - 1) storyIndex = pages.length - 1;
 
-    els.storyEmoji.textContent = storyDef.icon;
+    // M24b：剧情卡显示员工立绘（原只显示 emoji 图标）；无图/加载失败回退图标
+    if (storyDef && storyDef.image) {
+      els.storyEmoji.innerHTML = '';
+      els.storyEmoji.classList.add('has-portrait');
+      var _pimg = document.createElement('img');
+      _pimg.className = 'story-portrait';
+      _pimg.src = storyDef.image;
+      _pimg.alt = '';
+      _pimg.onerror = function () {
+        els.storyEmoji.classList.remove('has-portrait');
+        els.storyEmoji.textContent = storyDef.icon || '';
+      };
+      els.storyEmoji.appendChild(_pimg);
+    } else {
+      els.storyEmoji.classList.remove('has-portrait');
+      els.storyEmoji.textContent = (storyDef && storyDef.icon) || '';
+    }
     els.storyTitle.textContent = staffName(storyDef);
     els.storyLine.textContent = pages[storyIndex] || '';
 
