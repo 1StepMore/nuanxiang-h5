@@ -147,6 +147,7 @@
         myInviteCode: generateInviteCode(), // M7：我的 6 位邀请码
         boundInvite: '',         // M7：已绑定的好友邀请码（一次性）
         decor: {},               // M7：已购装饰 id → true
+        accessories: {},         // M17：customerId → { accId: true } 顾客穿戴的饰品
         favorTickets: 0,         // 签到产出的好感券货币
         claimedAch: {},          // achievementId → true
         claimedTasks: {},        // "YYYY-MM-DD|taskId" → true
@@ -1172,6 +1173,58 @@
       return 1 + Math.floor(this.decorCount() / 2) * CONFIG.DecorFavorBonusPerTier;
     }
 
+    /* ---------- M17 顾客好感装扮（饰品）---------- */
+
+    /* 某顾客当前是否穿戴某件饰品 */
+    isWearing(customerId, accId) {
+      const all = this.state.accessories;
+      return !!(all && all[customerId] && all[customerId][accId]);
+    }
+
+    /* 饰品对该顾客是否已解锁（好感等级 ≥ favorNeed） */
+    accessoryUnlocked(customerId, def) {
+      if (!def) return false;
+      return this.favorLevelOf(customerId) >= def.favorNeed;
+    }
+
+    /* 给顾客穿上饰品：需好感等级达标；幂等 */
+    wearAccessory(customerId, accId) {
+      const def = CONFIG.AccessoryById[accId];
+      if (!def) return { ok: false, reason: 'unknown' };
+
+      const level = this.favorLevelOf(customerId);
+      if (level < def.favorNeed) {
+        return { ok: false, reason: 'level', need: def.favorNeed, favorLevel: level };
+      }
+
+      if (!this.isWearing(customerId, accId)) {
+        const s = this.state;
+        if (!s.accessories || typeof s.accessories !== 'object') s.accessories = {};
+        if (!s.accessories[customerId] || typeof s.accessories[customerId] !== 'object') {
+          s.accessories[customerId] = {};
+        }
+        s.accessories[customerId][accId] = true;
+        this.save();
+        this._changed('accessory-wear', { customerId: customerId, accId: accId, def: def });
+      }
+      return { ok: true, customerId: customerId, accId: accId, def: def };
+    }
+
+    /* 给顾客脱下饰品：幂等 */
+    unwearAccessory(customerId, accId) {
+      const all = this.state.accessories;
+      if (all && all[customerId] && all[customerId][accId]) {
+        delete all[customerId][accId];
+        this.save();
+        this._changed('accessory-unwear', {
+          customerId: customerId,
+          accId: accId,
+          def: CONFIG.AccessoryById[accId] || null
+        });
+      }
+      return { ok: true, customerId: customerId, accId: accId };
+    }
+
     /* ---------- 扩格整洁加成（对齐 ref/State.CellBonus）----------
      * 已解锁格数到达台阶后取覆盖式最高加成：1.0 ~ 1.24。 */
     cellBonus() {
@@ -1360,6 +1413,47 @@
         heal: heal,
         achievements: achievements
       };
+    }
+
+    /* ---------- M18 疗愈值 → 星砂（cosmetic sink）----------
+     * 给疗愈值一个纯消耗出口：花自己攒的疗愈值换装饰代币（星砂），
+     * 无每日上限；扣除走例外规则（不走 _addHeal 漏斗，不减经验），
+     * 不碰好感 / 交付 / 合成数值，不改存档结构（复用 heal、stars）。 */
+
+    /* 当前疗愈值最多可兑多少星砂：floor(heal / HealPerStar) */
+    maxStarsFromHeal() {
+      const heal = Math.max(0, Math.floor(Number(this.state.heal) || 0));
+      const per = Math.max(1, Math.floor(Number(CONFIG.HealPerStar) || 1));
+      return Math.floor(heal / per);
+    }
+
+    /* 兑换 stars 颗星砂：校验 stars 为 ≥1 整数且 heal 足额；
+     * 成功返回 {ok, stars, healSpent, heal}；不足返回 {ok:false, reason:'heal'}。 */
+    exchangeHealForStars(stars) {
+      const s = this.state;
+      const per = Math.max(1, Math.floor(Number(CONFIG.HealPerStar) || 1));
+      const raw = Number(stars);
+      const count = Number.isFinite(raw) ? Math.floor(raw) : 0;
+      if (count < 1 || count !== raw) {
+        return { ok: false, reason: 'count', stars: 0, healSpent: 0, heal: s.heal };
+      }
+
+      const cost = count * per;
+      if ((Number(s.heal) || 0) < cost) {
+        return { ok: false, reason: 'heal', stars: 0, healSpent: 0, heal: s.heal, cost: cost };
+      }
+
+      s.heal -= cost;
+      s.stars = Math.max(0, Number(s.stars) || 0) + count;
+
+      this.save();
+      this._changed('star-exchange', {
+        stars: count,
+        healSpent: cost,
+        heal: s.heal,
+        starsTotal: s.stars
+      });
+      return { ok: true, stars: count, healSpent: cost, heal: s.heal, starsTotal: s.stars };
     }
 
     /* ---------- M7 装饰 ---------- */
@@ -2118,6 +2212,15 @@
         myInviteCode: this.state.myInviteCode,
         boundInvite: this.state.boundInvite,
         decor: Object.assign({}, this.state.decor),
+        accessories: (function () {
+          const raw = this.state.accessories;
+          const out = {};
+          if (!raw || typeof raw !== 'object') return out;
+          Object.keys(raw).forEach(function (cid) {
+            if (raw[cid] && typeof raw[cid] === 'object') out[cid] = Object.assign({}, raw[cid]);
+          });
+          return out;
+        }.call(this)),
         favorTickets: this.state.favorTickets,
         claimedAch: Object.assign({}, this.state.claimedAch),
         claimedTasks: Object.assign({}, this.state.claimedTasks),
@@ -2236,6 +2339,7 @@
       s.myInviteCode = /^[A-Z0-9]{6}$/.test(savedCode) ? savedCode : generateInviteCode();
       s.boundInvite = normalizeInviteCode(parsed.boundInvite);
       s.decor = this._normalizeDecor(parsed.decor);
+      s.accessories = this._normalizeAccessories(parsed.accessories);
       s.favorTickets = Math.max(0, Number(parsed.favorTickets) || 0);
       s.claimedAch = this._normalizeClaimed(parsed.claimedAch, CONFIG.Achievements);
       s.claimedTasks = this._normalizeClaimed(parsed.claimedTasks, null);
@@ -2344,6 +2448,24 @@
         if (raw[id] === true) decor[id] = true;
       }
       return decor;
+    }
+
+    /* M17：顾客穿戴饰品，只保留「合法顾客 × 合法饰品 × true」的记录（旧档缺字段补空） */
+    _normalizeAccessories(raw) {
+      const out = {};
+      if (!raw || typeof raw !== 'object') return out;
+      const ids = Object.keys(CONFIG.CustomerById);
+      for (let i = 0; i < ids.length; i++) {
+        const per = raw[ids[i]];
+        if (!per || typeof per !== 'object') continue;
+        const worn = {};
+        for (let j = 0; j < CONFIG.AccessoryDefs.length; j++) {
+          const accId = CONFIG.AccessoryDefs[j].id;
+          if (per[accId] === true) worn[accId] = true;
+        }
+        if (Object.keys(worn).length) out[ids[i]] = worn;
+      }
+      return out;
     }
 
     /* M6：只保留值为 true 的领取记录；传 defs 时仅保留合法 id */
@@ -2666,6 +2788,15 @@
         myInviteCode: this.state.myInviteCode,
         boundInvite: this.state.boundInvite,
         decor: Object.assign({}, this.state.decor),
+        accessories: (function () {
+          const raw = this.state.accessories;
+          const out = {};
+          if (!raw || typeof raw !== 'object') return out;
+          Object.keys(raw).forEach(function (cid) {
+            if (raw[cid] && typeof raw[cid] === 'object') out[cid] = Object.assign({}, raw[cid]);
+          });
+          return out;
+        }.call(this)),
         favorTickets: this.state.favorTickets,
         claimedAch: Object.assign({}, this.state.claimedAch),
         claimedTasks: Object.assign({}, this.state.claimedTasks),

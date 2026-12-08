@@ -207,7 +207,15 @@
     decorBonusLine: $('decorBonusLine'),
     decorPreviewTitle: $('decorPreviewTitle'),
     decorPreview: $('decorPreview'),
-    decorList: $('decorList')
+    decorList: $('decorList'),
+
+    /* --- M18 疗愈值兑换星砂 --- */
+    starExchangeCard: $('starExchangeCard'),
+    starExchangeTitle: $('starExchangeTitle'),
+    starExchangeRate: $('starExchangeRate'),
+    starExchangeBalance: $('starExchangeBalance'),
+    starExchangeBtn: $('starExchangeBtn'),
+    starExchangeMaxBtn: $('starExchangeMaxBtn')
   };
 
   const TINTS = {
@@ -403,6 +411,8 @@
     if (els.decorTitle) els.decorTitle.textContent = t('decorTitle');
     if (els.decorBonusNote) els.decorBonusNote.textContent = t('decorBonusNote');
     if (els.decorPreviewTitle) els.decorPreviewTitle.textContent = t('decorPreviewTitle');
+    if (els.starExchangeTitle) els.starExchangeTitle.textContent = t('starExchangeTitle');
+    if (els.starExchangeBtn) els.starExchangeBtn.textContent = t('starExchangeButton');
     if (storyOpen) renderStory();
     if (favorOpen) renderFavorStory();
 
@@ -839,13 +849,23 @@
       '{ className: \'portrait-emoji\', textContent: \'' + def.icon + '\' }))" />';
   }
 
-  /* 立绘占位：有 portrait 图就用图，否则大号 emoji + 渐变卡 */
+  /* ---------------- M17c 顾客饰品收藏（自动解锁展示，不叠立绘） ---------------- */
+
+  /* 单件饰品图标 <img>，加载失败 onerror 就地回退 emoji（收藏格内） */
+  function accessoryImgHtml(def, cls) {
+    return '<img class="' + cls + '" src="' + def.image + '" alt="" aria-hidden="true"' +
+      ' onerror="var s=document.createElement(\'span\');s.className=\'acc-emoji\';' +
+      's.textContent=\'' + def.icon + '\';this.replaceWith(s)" />';
+  }
+
+  /* 立绘占位：有 portrait 图就用图（顶端对齐，头部完整），否则大号 emoji + 渐变卡。
+   * M17c：立绘保持干净，不再叠加任何饰品贴图。 */
   function portraitHtml(def, extraClass) {
     const cls = 'favor-portrait js-portrait' + (extraClass ? ' ' + extraClass : '');
     const style = paletteStyle(def.id);
     if (def.portrait) {
       return '<span class="' + cls + '" style="' + style + '">' +
-        portraitImgHtml(def, 'portrait-img') +
+        portraitImgHtml(def, 'portrait-img', 'object-position:top') +
         '</span>';
     }
     return '<span class="' + cls + '" style="' + style + '">' +
@@ -870,6 +890,17 @@
   }
 
   /* ---------------- 顾客档案 / 好感面板 ---------------- */
+  /* 饰品收集指纹：id:已解锁数（每个顾客一段），供 renderFavor 签名缓存用。
+   * M17c：解锁由好感等级自动判定，好感变化时指纹随之变化触发重渲染。 */
+  function accessorySig() {
+    return CONFIG.Customers.map(function (def) {
+      const level = game.favorLevelOf(def.id);
+      return def.id + ':' + CONFIG.AccessoryDefs.filter(function (acc) {
+        return level >= acc.favorNeed;
+      }).length;
+    }).join('|');
+  }
+
   function renderFavor() {
     if (!els.favorList) return;
 
@@ -888,7 +919,7 @@
       els.favorCount.textContent = t('favorCount', { found: found, total: total });
     }
 
-    const sig = locale + '|' + storySig + '|' + s.favorLevel;
+    const sig = locale + '|' + storySig + '|' + s.favorLevel + '|' + accessorySig();
     if (sig === favorSig) return;
     favorSig = sig;
 
@@ -935,11 +966,44 @@
             '<span class="favor-next-text">' + nextText + '</span>' +
           '</div>' +
           '<div class="favor-story-row">' + storyButtons.join('') + '</div>' +
+          favorCollectionHtml(def, prog.level) +
         '</div>' +
       '</article>';
     }).join('');
 
     els.favorList.innerHTML = html;
+  }
+
+  /* 顾客「饰品收藏」区：5 件饰品图标，好感达到 favorNeed 自动点亮收集，
+   * 未解锁灰化并提示所需好感等级；无手动穿/脱按钮（M17c 方向变更）。 */
+  function favorCollectionHtml(def, level) {
+    const cells = CONFIG.AccessoryDefs.map(function (acc) {
+      const unlocked = level >= acc.favorNeed;
+      const name = CONFIG.accessoryNameAt(acc.id, locale);
+      const state = unlocked
+        ? t('accessoryCollected')
+        : t('accessoryLocked', { level: acc.favorNeed });
+      return '<span class="acc-collect' + (unlocked ? ' collected' : ' locked') + '"' +
+        ' title="' + name + '">' +
+        '<span class="acc-collect-icon">' +
+          accessoryImgHtml(acc, 'acc-collect-img') +
+        '</span>' +
+        '<span class="acc-collect-name">' + name + '</span>' +
+        '<span class="acc-collect-state">' + state + '</span>' +
+      '</span>';
+    }).join('');
+    const have = CONFIG.AccessoryDefs.filter(function (acc) {
+      return level >= acc.favorNeed;
+    }).length;
+    return '<div class="favor-collection">' +
+      '<div class="favor-collection-head">' +
+        '<span class="favor-collection-label">' + t('collectionLabel') + '</span>' +
+        '<span class="favor-collection-progress">' +
+          t('collectionProgress', { have: have, total: CONFIG.AccessoryDefs.length }) +
+        '</span>' +
+      '</div>' +
+      '<div class="favor-collection-row">' + cells + '</div>' +
+    '</div>';
   }
 
   function clockLabel(seconds) {
@@ -1238,6 +1302,13 @@
       showToast(t('exchangeSuccess', { n: detail.gain }), 'good');
       return;
     }
+
+    if (detail.reason === 'star-exchange') {
+      showToast(t('starExchangeSuccess', {
+        n: fmt(detail.stars), heal: fmt(detail.healSpent)
+      }), 'good');
+      return;
+    }
   }
 
   /* ---------------- M6 任务 / 成就 / 签到 ---------------- */
@@ -1425,6 +1496,13 @@
     return locale === 'en' ? (def.nameEn || def.name) : def.name;
   }
 
+  /* M17：装饰原图 <img>（contain 居中），加载失败 onerror 回退 emoji */
+  function decorImgHtml(def) {
+    return '<img class="decor-img" src="' + def.image + '" alt="" aria-hidden="true" ' +
+      'onerror="var f=document.createElement(\'span\');f.textContent=\'' + def.icon + '\';' +
+      'this.replaceWith(f)" />';
+  }
+
   function renderDecor() {
     if (!els.decorList) return;
     const s = game.state;
@@ -1432,18 +1510,46 @@
     const mult = typeof game.favorMultiplier === 'function' ? game.favorMultiplier() : 1;
     const pct = Math.round((mult - 1) * 100);
     const stars = Math.max(0, Number(s.stars) || 0);
+    const heal = Math.max(0, Number(s.heal) || 0);
+    const per = Math.max(1, Math.floor(Number(CONFIG.HealPerStar) || 1));
+    const maxStars = typeof game.maxStarsFromHeal === 'function'
+      ? game.maxStarsFromHeal()
+      : Math.floor(heal / per);
 
     if (els.decorStarsValue) els.decorStarsValue.textContent = fmt(stars);
     if (els.decorBonusLine) {
       els.decorBonusLine.textContent = t('decorBonusLine', { n: count, pct: pct });
     }
 
+    /* M18：疗愈值兑换星砂卡片（rate / 余额 / 按钮可用态） */
+    if (els.starExchangeRate) {
+      els.starExchangeRate.textContent = t('starExchangeRate', { cost: fmt(per) });
+    }
+    if (els.starExchangeBalance) {
+      els.starExchangeBalance.textContent =
+        t('starExchangeBalance', { heal: fmt(heal), stars: fmt(stars) });
+    }
+    if (els.starExchangeBtn) {
+      const canOne = heal >= per;
+      els.starExchangeBtn.disabled = !canOne;
+      els.starExchangeBtn.title = canOne
+        ? t('starExchangeRate', { cost: fmt(per) })
+        : t('starExchangeNoHeal', { cost: fmt(per) });
+    }
+    if (els.starExchangeMaxBtn) {
+      const canMax = maxStars >= 1;
+      els.starExchangeMaxBtn.disabled = !canMax;
+      els.starExchangeMaxBtn.textContent = t('starExchangeMax', { n: fmt(maxStars) });
+      els.starExchangeMaxBtn.title = canMax
+        ? t('starExchangeMax', { n: fmt(maxStars) }) + ' · −' + fmt(maxStars * per) + ' ' + t('healUnit')
+        : t('starExchangeNoHeal', { cost: fmt(per) });
+    }
+
     if (els.decorPreview) {
       let preview = CONFIG.DecorDefs.map(function (def) {
         const owned = !!(s.decor && s.decor[def.id]);
         return '<span class="decor-preview-item' + (owned ? ' owned' : '') + '"' +
-          ' title="' + decorName(def) + '"' +
-          ' data-image="' + def.image + '" aria-hidden="true">' + def.icon + '</span>';
+          ' title="' + decorName(def) + '" aria-hidden="true">' + decorImgHtml(def) + '</span>';
       }).join('');
       if (!count) {
         preview += '<span class="decor-preview-empty">' + t('decorPreviewEmpty') + '</span>';
@@ -1457,7 +1563,7 @@
       const disabled = owned || !afford;
       const btnLabel = owned ? t('decorOwned') : t('decorBuy');
       return '<article class="decor-item' + (owned ? ' owned' : '') + '">' +
-        '<div class="decor-icon" aria-hidden="true" data-image="' + def.image + '">' + def.icon + '</div>' +
+        '<div class="decor-icon" aria-hidden="true">' + decorImgHtml(def) + '</div>' +
         '<div class="decor-main">' +
           '<strong class="decor-name">' + decorName(def) + '</strong>' +
           '<span class="decor-price">' + t('decorPrice', { cost: def.cost }) + '</span>' +
@@ -1701,6 +1807,22 @@
       showToast(t('decorNoStars', { cost: result.need }), 'warn');
     } else if (result.reason === 'owned') {
       showToast(t('decorAlready'), 'warn');
+    }
+  }
+
+  /* ---------------- M18 疗愈值兑换星砂 ---------------- */
+  function onStarExchangeClick(event) {
+    const btn = event.target.closest ? event.target.closest('button[data-star-exchange]') : null;
+    if (!btn || btn.disabled) return;
+    const mode = btn.dataset.starExchange;
+    const n = (mode === 'max' && typeof game.maxStarsFromHeal === 'function')
+      ? game.maxStarsFromHeal()
+      : 1;
+    const result = game.exchangeHealForStars(n);
+    if (result.ok) return; // 成功提示由 change 事件统一处理
+
+    if (result.reason === 'heal') {
+      showToast(t('starExchangeNoHeal', { cost: fmt(result.cost) }), 'warn');
     }
   }
 
@@ -2096,6 +2218,7 @@
 
     if (els.favorPortrait) {
       els.favorPortrait.setAttribute('style', paletteStyle(def.id));
+      /* M17c：剧情弹窗立绘保持干净，不再叠加饰品贴图 */
       els.favorPortrait.innerHTML = def.portrait
         ? portraitImgHtml(def, 'portrait-img', 'object-position:top')
         : '<span class="portrait-emoji" aria-hidden="true">' + def.icon + '</span>';
@@ -2165,6 +2288,7 @@
   }
 
   function onFavorListClick(event) {
+    /* M17c：收藏区为纯展示，只有剧情回看按钮需要处理点击 */
     const btn = event.target.closest ? event.target.closest('button[data-favor-story]') : null;
     if (!btn) return;
     const id = btn.dataset.favorStory;
@@ -2308,6 +2432,7 @@
       });
     }
     if (els.decorList) els.decorList.addEventListener('click', onDecorClick);
+    if (els.starExchangeCard) els.starExchangeCard.addEventListener('click', onStarExchangeClick);
     if (els.dailyList) els.dailyList.addEventListener('click', onTaskClick);
     if (els.signBtn) els.signBtn.addEventListener('click', onSignClick);
     els.resetBtn.addEventListener('click', openModal);
@@ -2474,6 +2599,7 @@
     renderTasks: renderTasks,
     renderInvite: renderInvite,
     renderDecor: renderDecor,
+    renderFavor: renderFavor,
     renderTutorial: renderTutorial,
     getLocale: function () { return locale; }
   };

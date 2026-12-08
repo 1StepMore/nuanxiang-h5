@@ -315,6 +315,21 @@
     decorPrice:      { en: '✨ {cost}', zh: '✨ {cost}' },
     decorFavorNow:   { en: 'Favor gain ×{mult}', zh: '好感获取 ×{mult}' },
 
+    /* --- M18 疗愈值 → 星砂（cosmetic sink） --- */
+    starExchangeTitle:   { en: 'Heal → Stardust', zh: '疗愈值兑换星砂' },
+    starExchangeRate:    { en: '{cost} heal = 1 stardust', zh: '{cost} 疗愈值 = 1 星砂' },
+    starExchangeBalance: { en: '💗 {heal} heal · ✨ {stars} stardust', zh: '💗 {heal} 疗愈值 · ✨ {stars} 星砂' },
+    starExchangeButton:  { en: 'Exchange 1 ✨', zh: '兑换 1 星砂' },
+    starExchangeMax:     { en: 'Exchange all ({n})', zh: '尽量多兑（{n}）' },
+    starExchangeSuccess: { en: 'Exchanged! +{n} stardust · −{heal} heal', zh: '兑换成功：+{n} 星砂 · −{heal} 疗愈值' },
+    starExchangeNoHeal:  { en: 'Not enough heal — need {cost}.', zh: '疗愈值不够，需要 {cost}。' },
+
+    /* --- M17c 好感饰品收藏（自动解锁展示，不叠立绘） --- */
+    collectionLabel:  { en: 'Accessory Collection', zh: '饰品收藏' },
+    collectionProgress: { en: '{have}/{total} collected', zh: '已收集 {have}/{total}' },
+    accessoryCollected: { en: 'Collected', zh: '已收集' },
+    accessoryLocked:  { en: 'Bond Lv.{level} to unlock', zh: '好感达 Lv.{level} 解锁' },
+
     /* --- M8 新手引导 --- */
     tutorialStep0:   { en: 'Tap two matching Vanilla Leaves to merge them.', zh: '点两个相同的香草叶，把它们合成起来' },
     tutorialStep1:   { en: 'Merging gives you higher-tier fragrances.', zh: '合成能得到更高级的香薰哦' },
@@ -665,6 +680,19 @@
     { id: 'plant',    icon: '🪴', name: '多肉盆栽',   nameEn: 'Succulent Pot',     cost: 18, image: 'image/decor/plant.png',    left: 74, top: 62, size: 52 }
   ];
 
+  /* ---------- M17 饰品（M17c 起改为「收藏展示」，数据照 ref/Config.lua）----------
+   * favorNeed = 收集解锁所需好感等级（1/2/3）。
+   * M17c 方向变更：饰品不再按坐标叠戴到立绘上，立绘保持干净；
+   * 改为好感达标后在好感面板「饰品收藏」区以图标展示（image，emoji 兜底 icon）。
+   */
+  const ACCESSORIES = [
+    { id: 'bow',     icon: '🎀', name: '淡紫领结',   nameEn: 'Lavender Bow',     image: 'image/accessory/bow.png',     favorNeed: 1 },
+    { id: 'glasses', icon: '👓', name: '金丝眼镜',   nameEn: 'Gold Glasses',     image: 'image/accessory/glasses.png', favorNeed: 1 },
+    { id: 'brooch',  icon: '🌻', name: '太阳花胸针', nameEn: 'Sunflower Brooch', image: 'image/accessory/brooch.png',  favorNeed: 2 },
+    { id: 'scarf',   icon: '🧣', name: '亚麻围巾',   nameEn: 'Linen Scarf',      image: 'image/accessory/scarf.png',   favorNeed: 2 },
+    { id: 'hairpin', icon: '🌼', name: '雏菊发簪',   nameEn: 'Daisy Hairpin',    image: 'image/accessory/hairpin.png', favorNeed: 3 }
+  ];
+
   /* ---------- 常量（照抄 spec） ---------- */
   const CONFIG = {
     Chain: CHAIN,
@@ -733,6 +761,10 @@
     HealToEnergyPriceGrowth: 1.6,
     HealToEnergyGain: 10,
 
+    /* M18：疗愈值 → 星砂（装饰代币）兑换率。1 星砂 = HealPerStar 疗愈值，
+     * 纯 cosmetic sink（无每日上限，花的是自己攒的疗愈值）。 */
+    HealPerStar: 80,
+
     /* M11 弃用：ExpPerMerge（每合成 +1 经验）机制已移除。
      * 小屋经验改为「累计获得的疗愈值」驱动（game._addHeal，对齐 ref/State.lua State.AddHeal）。 */
     ExpBuffMultiplier: 1.10,
@@ -773,6 +805,9 @@
     InviteNewbieMaxMerges: 10,
     DecorDefs: DECOR,
     DecorFavorBonusPerTier: 0.05,
+
+    /* --- M17 顾客好感装扮（饰品） --- */
+    AccessoryDefs: ACCESSORIES,
 
     /* --- M4 好感剧情 / 立绘 ---
      * need = [1, 3, 6]：该顾客 favorPoints ≥1→Lv1、≥3→Lv2、≥6→Lv3。
@@ -871,6 +906,18 @@
     return locale === 'en' ? (def.nameEn || def.name) : def.name;
   };
 
+  /* ---------- M17 饰品纯函数 ---------- */
+  CONFIG.AccessoryById = ACCESSORIES.reduce(function (map, def) {
+    map[def.id] = def;
+    return map;
+  }, {});
+
+  CONFIG.accessoryNameAt = function (id, locale) {
+    const def = CONFIG.AccessoryById[id];
+    if (!def) return '';
+    return locale === 'en' ? (def.nameEn || def.name) : def.name;
+  };
+
   /* ---------- M3 顾客 / 好感纯函数 ---------- */
   CONFIG.CustomerById = CUSTOMERS.reduce(function (map, def) {
     map[def.id] = def;
@@ -949,4 +996,5 @@
   root.FAVOR_STORIES = FAVOR_STORIES;
   root.FAVOR_LEVELS = FAVOR_LEVELS;
   root.DECOR = DECOR;
+  root.ACCESSORIES = ACCESSORIES;
 })(typeof window !== 'undefined' ? window : globalThis);

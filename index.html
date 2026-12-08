@@ -1478,6 +1478,7 @@
     }
 
     .favor-portrait {
+      position: relative;
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -1507,6 +1508,152 @@
     }
 
     .favor-portrait-xl .portrait-emoji { font-size: 42px; }
+
+    /* M17c：好感面板「饰品收藏」区（自动解锁展示，立绘不再叠饰品） */
+    .favor-collection {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed #F2E1D1;
+    }
+
+    .favor-collection-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .favor-collection-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #C68F5E;
+    }
+
+    .favor-collection-progress {
+      font-size: 8.5px;
+      color: #B29680;
+      white-space: nowrap;
+    }
+
+    .favor-collection-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 7px;
+    }
+
+    .acc-collect {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 54px;
+    }
+
+    .acc-collect-icon {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border: 1.5px solid #F0DCC6;
+      border-radius: 12px;
+      background: #FFFBF4;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 已收集：彩色图标 + 金色描边 + 右上角 ✓ */
+    .acc-collect.collected .acc-collect-icon {
+      border-color: #E89248;
+      background: linear-gradient(145deg, #FFF4DD, #FFE4BE);
+      box-shadow: 0 3px 9px rgba(224, 148, 67, 0.24);
+    }
+
+    .acc-collect.collected .acc-collect-icon::after {
+      content: "✓";
+      position: absolute;
+      right: 2px;
+      top: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F6B36B, #E89248);
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 13px;
+      text-align: center;
+    }
+
+    .acc-collect-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 2px rgba(90, 50, 20, 0.28));
+    }
+
+    /* 图标加载失败的 emoji 兜底 */
+    .acc-emoji {
+      display: block;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      line-height: 39px;
+      font-size: 19px;
+    }
+
+    .acc-collect-name {
+      margin-top: 3px;
+      max-width: 54px;
+      font-size: 8.5px;
+      line-height: 1.3;
+      color: #8A6B50;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .acc-collect-state {
+      margin-top: 1px;
+      max-width: 54px;
+      font-size: 8px;
+      line-height: 1.35;
+      color: #E89248;
+      text-align: center;
+    }
+
+    /* 未解锁：灰化 + 半透明 + 锁形小标 */
+    .acc-collect.locked .acc-collect-icon {
+      background: #F7EFE5;
+      border-color: #EADCCB;
+    }
+
+    .acc-collect.locked .acc-collect-img,
+    .acc-collect.locked .acc-emoji {
+      filter: grayscale(1) opacity(0.5);
+    }
+
+    .acc-collect.locked .acc-collect-icon::after {
+      content: "🔒";
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      background: none;
+      color: inherit;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 40px;
+      text-align: center;
+    }
+
+    .acc-collect.locked .acc-collect-name,
+    .acc-collect.locked .acc-collect-state {
+      color: #B29680;
+    }
 
     .portrait-img {
       width: 100%;
@@ -2561,6 +2708,22 @@
       font-size: 23px;
     }
 
+    /* M17：装饰条目真图（contain 居中，加载失败回退 emoji） */
+    .decor-icon .decor-img {
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    /* M17：小屋预览条目真图 */
+    .decor-preview-item .decor-img {
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
     .decor-main {
       display: flex;
       flex: 1;
@@ -2608,6 +2771,91 @@
       color: #B7A18D;
       box-shadow: none;
       cursor: not-allowed;
+    }
+
+    /* ---------------- M18 疗愈值兑换星砂（cosmetic sink） ---------------- */
+    .star-exchange-card {
+      margin-top: 2px;
+      padding: 10px;
+      border: 1px dashed #D9C7EE;
+      border-radius: 15px;
+      background: linear-gradient(150deg, #FBF7FF, #F3ECF9);
+    }
+
+    .star-exchange-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .star-exchange-info strong {
+      font-size: 12px;
+      font-weight: 800;
+      color: #4A3728;
+    }
+
+    .star-exchange-rate {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #8A5FB4;
+    }
+
+    .star-exchange-balance {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #B29680;
+    }
+
+    .star-exchange-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .star-exchange-btn {
+      flex: 1;
+      min-width: 0;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #C9A6E8, #9B6FD0);
+      color: #fff;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(155, 111, 208, 0.22);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .star-exchange-btn:active { transform: translateY(1px); }
+
+    .star-exchange-btn:disabled {
+      background: #EFE8F3;
+      color: #B9AEC2;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* 次按钮：尽量多兑（描边样式） */
+    .star-exchange-btn.ghost {
+      border: 1px solid #D9C7EE;
+      background: #FFFDF9;
+      color: #8A5FB4;
+      box-shadow: none;
+    }
+
+    .star-exchange-btn.ghost:disabled {
+      border-color: #EAE2EF;
+      background: #F6F2F8;
+      color: #C4BACD;
+    }
+
+    @media (max-width: 390px) {
+      .star-exchange-btn { min-height: 34px; font-size: 10.5px; padding: 5px 8px; }
     }
 
     @media (max-width: 390px) {
@@ -3341,6 +3589,20 @@
 
           <p class="decor-bonus-note" id="decorBonusNote">每拥有 1 件装饰，好感获取 +5%。</p>
           <p class="decor-bonus-line" id="decorBonusLine">已拥有 0 件 · 好感 +0%</p>
+
+          <div class="star-exchange-card" id="starExchangeCard">
+            <div class="star-exchange-info">
+              <strong id="starExchangeTitle">疗愈值兑换星砂</strong>
+              <span class="star-exchange-rate" id="starExchangeRate">80 疗愈值 = 1 星砂</span>
+              <span class="star-exchange-balance" id="starExchangeBalance">💗 0 疗愈值 · ✨ 0 星砂</span>
+            </div>
+            <div class="star-exchange-actions">
+              <button type="button" class="star-exchange-btn" id="starExchangeBtn"
+                data-star-exchange="one">兑换 1 星砂</button>
+              <button type="button" class="star-exchange-btn ghost" id="starExchangeMaxBtn"
+                data-star-exchange="max">尽量多兑（0）</button>
+            </div>
+          </div>
 
           <div class="decor-preview-card">
             <span class="decor-preview-title" id="decorPreviewTitle">我的小屋</span>
