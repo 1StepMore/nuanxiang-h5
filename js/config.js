@@ -449,7 +449,7 @@
    */
   const CUSTOMERS = [
     {
-      id: 'xiaocheng', name: '小澄', nameEn: 'Lily', icon: '👧',
+      id: 'xiaocheng', name: '江野', nameEn: 'Leo', icon: '🧑',
       image: 'image/customer/xiaocheng.png',
       portrait: 'image/customer/xiaocheng.png',
       minLevel: 2, wantLevels: [2, 3, 4],
