@@ -95,6 +95,7 @@
       this._pendingAd = null;
       this._adTimer = null;
       this._rescueUsedSession = 0;
+      this._pendingOrderAlert = null;
 
       this.state = this._freshState(Date.now());
     }
@@ -184,6 +185,8 @@
         }
       }
       if (s.maxLevel < 1) s.maxLevel = 1;
+      /* M24：L1 是开局基础物，应恒为已发现（旧版这里漏记导致图鉴 L1 未解锁） */
+      this._recordDex(1, { silentToday: true });
     }
 
     /* ---------- 事件 ---------- */
@@ -244,10 +247,15 @@
       return n;
     }
 
-    /* M4：体力上限 = 基础上限 + 好感 Lv3 累计加成 */
+    /* M25：体力上限 = 基础上限 + 小屋等级成长（每级 +2）+ 好感 Lv3 累计加成 */
     maxEnergy() {
       const bonus = Math.max(0, Number(this.state.energyCapBonus) || 0);
-      return CONFIG.MaxEnergy + bonus;
+      const shopLevel = Math.max(1, Math.min(
+        CONFIG.MaxShopLevel,
+        Number(this.state.shopLevel) || 1
+      ));
+      const perLevel = Math.max(0, Number(CONFIG.EnergyPerShopLevel) || 0);
+      return CONFIG.MaxEnergy + (shopLevel - 1) * perLevel + bonus;
     }
 
     nextUnlockCost() {
@@ -694,13 +702,16 @@
       return CONFIG.shopCellDeltaAt(this.state.shopLevel);
     }
 
-    /* 升级瞬间体力结算：不满 → 回满；已满 → 保持满体力（简化）。
-     * 当前体力上限不随小屋等级成长，因此溢出比例暂不额外抬高上限。 */
+    /* M25：升级瞬间在残留体力上再叠加一整管（按升级后的新上限），
+     * 允许超过上限，软顶 3 管（energy ≤ 3 × cap）。连升逐级叠加、逐级封顶。 */
     _applyLevelUpEnergy() {
       const s = this.state;
       const cap = this.maxEnergy();
-      if (s.energy < cap) s.energy = cap;
-      s.energyAccMs = 0;
+      const bars = Math.max(1, Number(CONFIG.EnergySoftCapBars) || 1);
+      const softCap = cap * bars;
+      s.energy = Math.min(s.energy + cap, softCap);
+      /* 溢出态也视为「已满」：不再累积自然回体进度 */
+      if (s.energy >= cap) s.energyAccMs = 0;
     }
 
     /* 升级带来的棋盘格解锁：按 ShopCapDeltas 累计，封顶棋盘总格数 */
@@ -1591,7 +1602,18 @@
       s.orders.push(order);
       s.lastOrderTs = now;
       s.orderSeq = (s.orderSeq || 0) + 1;
+      /* M24：新订单提示（只保留最新一条；首单也会提示） */
+      this._pendingOrderAlert = {
+        customerId: customer.id,
+        customerName: customer.name,
+        orderId: order.id
+      };
       return order;
+    }
+
+    /* M24：UI 切到顾客页后清除订单提示 */
+    clearOrderAlert() {
+      this._pendingOrderAlert = null;
     }
 
     /* 强制生成一个订单（测试钩子 / 手动补单） */
@@ -1981,8 +2003,9 @@
       return today;
     }
 
-    /* 记录一个“曾合成出的等级”，返回是否为新等级 */
-    _recordDex(level) {
+    /* 记录一个“曾合成出的等级”，返回是否为新等级。
+     * opts.silentToday = true 时不计入今日新发现（M24：开局种下的 L1 / 旧档补记不算玩家今日发现） */
+    _recordDex(level, opts) {
       const s = this.state;
       if (!(s.dexLevels instanceof Set)) {
         s.dexLevels = new Set(Array.isArray(s.dexLevels) ? s.dexLevels : []);
@@ -1997,7 +2020,9 @@
       }
       s.dexLevels.add(level);
       s.dexCount = s.dexLevels.size;
-      s.todayDexGain = (Number(s.todayDexGain) || 0) + 1;
+      if (!(opts && opts.silentToday)) {
+        s.todayDexGain = (Number(s.todayDexGain) || 0) + 1;
+      }
       return true;
     }
 
@@ -2263,6 +2288,7 @@
 
     load() {
       const now = Date.now();
+      this._pendingOrderAlert = null;
       let raw = null;
       try { raw = this.storage.getItem(CONFIG.SaveKey); } catch (err) { raw = null; }
 
@@ -2292,8 +2318,8 @@
 
       const s = this._freshState(now);
       s.energyCapBonus = clampInt(parsed.energyCapBonus, 0, 20, 0);
-      const maxEnergy = CONFIG.MaxEnergy + s.energyCapBonus;
-      s.energy = clampInt(parsed.energy, 0, maxEnergy, CONFIG.InitialEnergy);
+      /* M25：先读原始体力，待 shopLevel 恢复后再按新上限 + 软顶收敛 */
+      s.energy = clampInt(parsed.energy, 0, Number.MAX_SAFE_INTEGER, CONFIG.InitialEnergy);
       s.heal = clampInt(parsed.heal, 0, Number.MAX_SAFE_INTEGER, 0);
       s.unlocked = clampInt(parsed.unlockedCells, CONFIG.InitialUnlocked, CONFIG.BoardSize, CONFIG.InitialUnlocked);
       s.maxLevel = clampInt(parsed.maxLevel, 1, CONFIG.MaxLevel, 1);
@@ -2318,6 +2344,13 @@
         s.energyAdLastTs = 0;
       }
       s.shopLevel = clampInt(parsed.shopLevel, 1, CONFIG.MaxShopLevel, 1);
+      /* M25：旧档读档后按 shopLevel 重算上限；超上限按 3 管软顶收敛，不崩 */
+      {
+        const perLevel = Math.max(0, Number(CONFIG.EnergyPerShopLevel) || 0);
+        const cap = CONFIG.MaxEnergy + (s.shopLevel - 1) * perLevel + s.energyCapBonus;
+        const bars = Math.max(1, Number(CONFIG.EnergySoftCapBars) || 1);
+        s.energy = clampInt(s.energy, 0, cap * bars, CONFIG.InitialEnergy);
+      }
       s.shopExp = clampInt(parsed.shopExp, 0, Number.MAX_SAFE_INTEGER, 0);
       s.shopExpCarry = Number.isFinite(parsed.shopExpCarry) ? parsed.shopExpCarry : 0;
       s.staff = this._normalizeStaff(parsed.staff);
@@ -2446,6 +2479,15 @@
 
       this.state = s;
       this._nextId = localId;
+
+      /* M24：旧档兼容——棋盘上仍有 L1 时补记为已发现（旧版开局未记 L1） */
+      let hasSeedItem = false;
+      for (let i = 0; i < s.items.length; i++) {
+        const item = s.items[i];
+        if (item && item.level === 1) { hasSeedItem = true; break; }
+      }
+      if (hasSeedItem) this._recordDex(1, { silentToday: true });
+
       this._lastTickTs = now;
       this._lastEnergyTs = now;
       this._spawnAccMs = 0;
@@ -2739,6 +2781,7 @@
       this._pendingAd = null;
       this._adToken += 1;
       this._rescueUsedSession = 0;
+      this._pendingOrderAlert = null;
       this._seedTutorialStart();
       this.save();
       this._changed('reset', {});

@@ -22,6 +22,7 @@
     levelShort:      { en: 'Lv.{level}', zh: 'Lv.{level}' },
     energyNext:      { en: '+1 in {s}s', zh: '{s}秒后 +1' },
     energyFull:      { en: 'Full', zh: '已满' },
+    energyOverflow:  { en: 'Energy over cap — spend a little first.', zh: '体力已溢出上限，先消耗一些吧。' },
     healUnit:        { en: 'heal', zh: '疗愈值' },
     healSub:         { en: 'Merge & discover', zh: '合成即可获得' },
     cellEmpty:       { en: 'Empty cell', zh: '空格子' },
@@ -189,6 +190,7 @@
     orderExpired:    { en: 'The guest left.', zh: '顾客离开了' },
     orderFavor:      { en: 'Favor Lv.{level}', zh: '好感 Lv.{level}' },
     orderFavorShort: { en: '❤ ×{n}', zh: '❤ ×{n}' },
+    orderNewAlert:   { en: '🔔 {name} just placed an order — check Guests!', zh: '🔔 {name}来下单啦，去【顾客】看看' },
     orderTimeLeft:   { en: '{time} left', zh: '剩余 {time}' },
 
     /* --- M4 好感剧情 / 顾客档案 --- */
@@ -766,6 +768,7 @@
 
     InitialEnergy: 25,
     MaxEnergy: 40,
+    EnergyPerShopLevel: 2,   // M25：小屋每升 1 级，体力上限 +2
     EnergyRegenSeconds: 40,
 
     SpawnIntervalSeconds: 2.5,
@@ -809,8 +812,10 @@
     ShopTitles: SHOP_TITLES,
     ShopTitlesEn: SHOP_TITLES_EN,
 
-    /* M5：升级瞬间体力结算。当前体力 < 上限 → 回满；已满则保持满体力
-     * （简化处理；1.2 溢出比例预留给后续体力上限成长）。 */
+    /* M25：升级瞬间在残留体力上再叠加一整管（当前上限），
+     * 允许超过上限，软顶为 3 管（energy ≤ 3 × cap）。 */
+    EnergySoftCapBars: 3,
+    /* M5 遗留字段，M25 起不再使用，仅保留兼容旧引用。 */
     LevelUpEnergyOverflowRatio: 1.2,
 
     /* M5：疗愈值兑换体力。当日第 n 次 = round(50 × 1.6^n)，每次 +10 体力。 */

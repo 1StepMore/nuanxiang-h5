@@ -245,6 +245,7 @@
   let appliedLocale = null;
   let chainSig = '';
   let orderSig = '';
+  let orderAlertSeenId = 0;
   let toastTimer = 0;
   let lastSaveTs = 0;
   let saveFailed = false;
@@ -565,11 +566,17 @@
     const maxEnergy = game.maxEnergy();
     els.energyValue.textContent = String(s.energy);
     els.energyMax.textContent = String(maxEnergy);
+    /* M25：允许体力 > 上限（升级叠加）。数字照常显示「实际/上限」，
+     * 溢出时高亮提示；体力条在 energy ≥ cap 时保持满格。 */
+    const overflow = s.energy > maxEnergy;
+    const energyStat = els.energyValue ? els.energyValue.closest('.stat') : null;
+    if (energyStat) energyStat.classList.toggle('is-overflow', overflow);
+    els.energyValue.title = overflow ? t('energyOverflow') : '';
     els.healValue.textContent = fmt(s.heal);
     els.bestLevel.textContent = String(s.maxLevel);
     els.bestSub.textContent = nameOf(s.maxLevel);
 
-    let ratio = s.energy / maxEnergy;
+    let ratio = maxEnergy > 0 ? s.energy / maxEnergy : 0;
     if (s.energy < maxEnergy) {
       ratio = (s.energy + Math.min(1, s.energyAccMs / interval)) / maxEnergy;
     }
@@ -624,7 +631,7 @@
         : t('exchangeNoHeal', { cost: fmt(price) });
     }
     if (els.exchangeToggle) {
-      const full = s.energy >= CONFIG.MaxEnergy;
+      const full = s.energy >= game.maxEnergy();
       els.exchangeToggle.classList.toggle('is-disabled', full);
     }
   }
@@ -1225,6 +1232,39 @@
     }
   }
 
+  /* ---------------- M24 新订单提示 ---------------- */
+  function orderAlertCustomerName(alert) {
+    const def = alert && alert.customerId ? CONFIG.CustomerById[alert.customerId] : null;
+    if (def) return customerName(def);
+    return alert && alert.customerName ? alert.customerName : '';
+  }
+
+  function clearOrderAlert() {
+    orderAlertSeenId = 0;
+    if (els.tabCustomers) els.tabCustomers.classList.remove('has-dot');
+    if (typeof game.clearOrderAlert === 'function') game.clearOrderAlert();
+    else game._pendingOrderAlert = null;
+  }
+
+  /* tick / change 都检测：只对最新一单弹一次 toast，并保持顾客页签红点；
+   * 正处于顾客页时直接清除，不打扰玩家。 */
+  function syncOrderAlert() {
+    const alert = game._pendingOrderAlert;
+    if (!alert) {
+      orderAlertSeenId = 0;
+      if (els.tabCustomers) els.tabCustomers.classList.remove('has-dot');
+      return;
+    }
+    if (activeTab === 'customers') {
+      clearOrderAlert();
+      return;
+    }
+    if (els.tabCustomers) els.tabCustomers.classList.add('has-dot');
+    if (alert.orderId && alert.orderId === orderAlertSeenId) return;
+    orderAlertSeenId = alert.orderId || 0;
+    showToast(t('orderNewAlert', { name: orderAlertCustomerName(alert) }), 'good');
+  }
+
   /* ---------------- 存档提示 ---------------- */
   function updateSaveLabel() {
     if (!game.storageAvailable || saveFailed) {
@@ -1632,6 +1672,9 @@
       tasks: true, decor: true
     };
     activeTab = valid[tab] ? tab : 'merge';
+
+    /* M24：进入顾客页即视为已看到新订单，清红点与待提示 */
+    if (activeTab === 'customers') clearOrderAlert();
 
     const panels = [
       { key: 'merge', tab: els.tabMerge, panel: els.panelMerge },
@@ -2230,6 +2273,7 @@
     renderStaff();
     renderExchange();
     renderOrders();
+    syncOrderAlert();  /* M24：新订单 toast + 顾客页签红点 */
     renderFavor();
     renderTasks();
     renderDecor();
@@ -2875,6 +2919,7 @@
       updateHint();
       renderExchange();
       updateOrdersLive();
+      syncOrderAlert();  /* M24：tick 也检测，防止 change 被合并时漏提示 */
       /* M23：低频评估触发点（tick 节奏本身已被游戏限到 250ms 一次） */
       directorEvaluate(false);
       /* 跨自然日时刷新任务页的每日状态 */
