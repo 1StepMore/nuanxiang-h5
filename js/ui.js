@@ -1,7 +1,7 @@
 /* ============================================================
- * 暖香小屋 H5 · M5 UI 层（含 M1–M4）
+ * 暖香小屋 H5 · M19 UI 层（含 M1–M18）
  * DOM 渲染 / 点击交互 / 计时循环 / 存档提示 / 语言切换 / 顾客订单面板 /
- * 小屋称号与等级面板 / 疗愈值兑换体力
+ * 顶栏小屋等级条 / 疗愈值兑换体力（顶栏弹层）/ 香氛图鉴抽屉
  * 只通过 window.__game 读写状态，不直接改棋盘数据。
  * ============================================================ */
 (function () {
@@ -34,21 +34,26 @@
     shopTitle: $('shopTitle'),
     shopExpMeter: $('shopExpMeter'),
     shopExpText: $('shopExpText'),
+    shopBar: $('shopBar'),
 
-    shopEyebrow: $('shopEyebrow'),
-    shopPanelTitle: $('shopPanelTitle'),
-    shopPanelLevel: $('shopPanelLevel'),
-    shopTitleLabel: $('shopTitleLabel'),
-    shopExpLabel: $('shopExpLabel'),
-    shopPanelTitleValue: $('shopPanelTitleValue'),
-    shopPanelExpValue: $('shopPanelExpValue'),
-    shopPanelMeter: $('shopPanelMeter'),
+    exchangeToggle: $('exchangeToggle'),
+    exchangeToggleLabel: $('exchangeToggleLabel'),
+    exchangePop: $('exchangePop'),
     exchangeTitle: $('exchangeTitle'),
     exchangePrice: $('exchangePrice'),
     exchangeToday: $('exchangeToday'),
+    exchangeNext: $('exchangeNext'),
     exchangeBtn: $('exchangeBtn'),
-    shopCellsText: $('shopCellsText'),
-    shopCellsNext: $('shopCellsNext'),
+
+    dexBtn: $('dexBtn'),
+    dexBtnLabel: $('dexBtnLabel'),
+    dexBtnCount: $('dexBtnCount'),
+    dexBtnArrow: $('dexBtnArrow'),
+    dexSheet: $('dexSheet'),
+    dexTitleText: $('dexTitleText'),
+    dexSheetProgress: $('dexSheetProgress'),
+    dexClose: $('dexClose'),
+    dexGrid: $('dexGrid'),
 
     staffEyebrow: $('staffEyebrow'),
     staffTitle: $('staffTitle'),
@@ -87,10 +92,6 @@
     rescueLabel: $('rescueLabel'),
     rescueSub: $('rescueSub'),
 
-    chainTitle: $('chainTitle'),
-    chainFound: $('chainFound'),
-    chainList: $('chainList'),
-
     saveState: $('saveState'),
     saveDot: $('saveDot'),
     resetBtn: $('resetBtn'),
@@ -103,6 +104,20 @@
     tutorialText: $('tutorialText'),
     tutorialSkip: $('tutorialSkip'),
     tutorialNext: $('tutorialNext'),
+
+    /* --- M21 小满导览 --- */
+    tourLayer: $('tourLayer'),
+    tourBackdrop: $('tourBackdrop'),
+    tourSpotlight: $('tourSpotlight'),
+    tourBubble: $('tourBubble'),
+    tourName: $('tourName'),
+    tourStepLabel: $('tourStepLabel'),
+    tourText: $('tourText'),
+    tourSkip: $('tourSkip'),
+    tourPrev: $('tourPrev'),
+    tourNext: $('tourNext'),
+    tourReplayBtn: $('tourReplayBtn'),
+    tourReplayLabel: $('tourReplayLabel'),
 
     modal: $('modal'),
     modalTitle: $('modalTitle'),
@@ -148,18 +163,16 @@
     fakeAdNote: $('fakeAdNote'),
     fakeAdSponsor: $('fakeAdSponsor'),
 
-    /* --- M6 标签 / 任务（M8 扩展为 8 个统一 tab） --- */
+    /* --- M6 标签 / 任务（M19 起为 7 个统一 tab） --- */
     tabMerge: $('tabMerge'),
     tabStaff: $('tabStaff'),
     tabCustomers: $('tabCustomers'),
     tabFavor: $('tabFavor'),
-    tabShop: $('tabShop'),
     tabTasks: $('tabTasks'),
     panelMerge: $('panelMerge'),
     panelStaff: $('panelStaff'),
     panelCustomers: $('panelCustomers'),
     panelFavor: $('panelFavor'),
-    panelShop: $('panelShop'),
     panelTasks: $('panelTasks'),
     taskEyebrow: $('taskEyebrow'),
     taskTitle: $('taskTitle'),
@@ -262,11 +275,36 @@
   let tutorialShownStep = -1;
   let tutorialTargetEl = null;
 
-  /* M8：每步引导对应的页签与目标元素 */
+  /* M8：每步引导对应的页签与目标元素（M19：商店页移除，第 7 步留在合成页指向顶栏） */
   const TUTORIAL_TABS = {
     0: 'merge', 1: 'merge', 2: 'merge', 3: 'merge',
-    4: 'customers', 5: 'favor', 6: 'staff', 7: 'shop', 8: 'tasks'
+    4: 'customers', 5: 'favor', 6: 'staff', 7: 'merge', 8: 'tasks'
   };
+
+  /* ---------------- M21 小满导览 ---------------- */
+  /* 11 步：0 欢迎居中 → 1 合成 → 2 广告/体力 → 3 员工 → 4 顾客 → 5 好感 →
+   * 6 任务 → 7 邀请 → 8 装饰 → 9 图鉴 → 10 结束居中。
+   * tab 为导览要切到的页签；target 为高亮元素选择器（null = 居中遮罩步）。 */
+  const TOUR_STEPS = [
+    { tab: 'merge', target: null, msg: 'tourWelcome' },      // 0 欢迎居中
+    { tab: 'merge', target: '#panelMerge', msg: 'tourMerge' },   // 1 合成台
+    { tab: 'merge', target: '#adBtn', msg: 'tourEnergy' },       // 2 广告/体力
+    { tab: 'staff', target: '#panelStaff', msg: 'tourStaff' },   // 3 员工
+    { tab: 'customers', target: '#panelCustomers', msg: 'tourCustomers' }, // 4 顾客
+    { tab: 'favor', target: '#panelFavor', msg: 'tourFavor' },   // 5 好感
+    { tab: 'tasks', target: '#panelTasks', msg: 'tourTasks' },   // 6 任务
+    { tab: 'invite', target: '#panelInvite', msg: 'tourInvite' }, // 7 邀请
+    { tab: 'decor', target: '#panelDecor', msg: 'tourDecor' },   // 8 装饰
+    { tab: 'merge', target: '#dexBtn', msg: 'tourDex' },         // 9 图鉴（回合成页点顶栏）
+    { tab: 'merge', target: null, msg: 'tourEnd' }           // 10 结束居中
+  ];
+  const TOUR_TOTAL = TOUR_STEPS.length;
+
+  let tourActive = false;      // 导览会话进行中（回看或首次自动弹）
+  let tourStep = 0;            // 当前步索引 0..10
+  let tourShownStep = -1;      // 上次渲染的步（用于 tab 切换 / 高亮刷新）
+  let tourHighlighted = null;  // 当前加 .tour-target 的元素
+
 
   /* M4 好感剧情弹窗 / 队列 */
   let favorOpen = false;
@@ -331,17 +369,21 @@
 
     els.boardEyebrow.textContent = t('boardEyebrow');
     els.boardTitle.textContent = t('boardTitle');
-    els.chainTitle.textContent = t('chainTitle');
     els.staffEyebrow.textContent = t('staffEyebrow');
     els.staffTitle.textContent = t('staffTitle');
-    if (els.shopEyebrow) els.shopEyebrow.textContent = t('shopPanelEyebrow');
-    if (els.shopPanelTitle) els.shopPanelTitle.textContent = t('shopPanelTitle');
-    if (els.shopTitleLabel) els.shopTitleLabel.textContent = t('shopTitleLabel');
-    if (els.shopExpLabel) els.shopExpLabel.textContent = t('shopExpLabel');
+
+    /* M19 顶栏兑换弹层 + 图鉴 */
+    if (els.exchangeToggleLabel) els.exchangeToggleLabel.textContent = t('exchangeToggle');
     if (els.exchangeTitle) els.exchangeTitle.textContent = t('exchangeTitle');
     if (els.exchangeBtn) els.exchangeBtn.textContent = t('exchangeButton');
+    if (els.dexBtnLabel) els.dexBtnLabel.textContent = t('chainTitle');
+    if (els.dexTitleText) els.dexTitleText.textContent = t('chainTitle');
+    if (els.dexClose) els.dexClose.textContent = t('dexCollapse');
+
     els.customerEyebrow.textContent = t('customerEyebrow');
     els.customerTitle.textContent = t('customerTitle');
+    if (els.tourReplayLabel) els.tourReplayLabel.textContent = t('tourReplay');
+    if (els.tourName) els.tourName.textContent = t('tourName');
     if (els.heartsChip) els.heartsChip.setAttribute('aria-label', t('heartsLabel'));
     if (els.starsChip) els.starsChip.setAttribute('aria-label', t('starsLabel'));
     if (els.ticketsChip) els.ticketsChip.setAttribute('aria-label', t('ticketsLabel'));
@@ -385,7 +427,6 @@
     if (els.tabStaff) els.tabStaff.textContent = t('tabStaff');
     if (els.tabCustomers) els.tabCustomers.textContent = t('tabCustomers');
     if (els.tabFavor) els.tabFavor.textContent = t('tabFavor');
-    if (els.tabShop) els.tabShop.textContent = t('tabShop');
     if (els.tabTasks) els.tabTasks.textContent = t('tabTasks');
     if (els.taskEyebrow) els.taskEyebrow.textContent = t('taskEyebrow');
     if (els.taskTitle) els.taskTitle.textContent = t('taskTitle');
@@ -543,30 +584,11 @@
     });
   }
 
-  /* ---------------- M5 小屋等级面板 / 兑换体力 ---------------- */
-  function renderShop() {
-    if (!els.shopPanelExpValue) return;
+  /* ---------------- M19 顶栏兑换体力弹层 ---------------- */
+  function renderExchange() {
     const s = game.state;
-    const maxed = s.shopLevel >= CONFIG.MaxShopLevel;
-    const title = game.shopTitle();
-
-    if (els.shopPanelLevel) {
-      els.shopPanelLevel.textContent = t('shopLevelBadge', { level: s.shopLevel });
-    }
-    if (els.shopPanelTitleValue) els.shopPanelTitleValue.textContent = title;
-
-    if (maxed) {
-      els.shopPanelExpValue.textContent = t('shopMax');
-      els.shopPanelMeter.style.width = '100%';
-    } else {
-      const need = CONFIG.shopExpToNext(s.shopLevel);
-      els.shopPanelExpValue.textContent = t('shopExpText', { exp: s.shopExp, next: need });
-      const ratio = need > 0 ? s.shopExp / need : 0;
-      els.shopPanelMeter.style.width =
-        Math.min(100, Math.max(0, ratio * 100)).toFixed(2) + '%';
-    }
-
     const price = game.exchangePrice();
+
     if (els.exchangePrice) {
       els.exchangePrice.textContent = t('exchangePriceLine', {
         cost: fmt(price),
@@ -576,6 +598,10 @@
     if (els.exchangeToday) {
       els.exchangeToday.textContent = t('exchangeToday', { n: s.exchangeCount || 0 });
     }
+    if (els.exchangeNext) {
+      const nextPrice = CONFIG.exchangePriceFor((s.exchangeCount || 0) + 1);
+      els.exchangeNext.textContent = t('exchangeNextHint', { cost: fmt(nextPrice) });
+    }
     if (els.exchangeBtn) {
       const affordable = s.heal >= price;
       els.exchangeBtn.classList.toggle('is-disabled', !affordable);
@@ -584,28 +610,84 @@
         ? t('exchangePriceLine', { cost: fmt(price), gain: CONFIG.HealToEnergyGain })
         : t('exchangeNoHeal', { cost: fmt(price) });
     }
+    if (els.exchangeToggle) {
+      const full = s.energy >= CONFIG.MaxEnergy;
+      els.exchangeToggle.classList.toggle('is-disabled', full);
+    }
+  }
 
-    if (els.shopCellsText) {
-      els.shopCellsText.textContent = t('shopCellsText', {
-        unlocked: s.unlocked,
-        total: CONFIG.BoardSize
-      });
-    }
-    if (els.shopCellsNext) {
-      const delta = game.shopNextCellDelta();
-      let note;
-      let full = false;
-      if (!delta) {
-        note = t('shopCellMax');
-      } else if (s.unlocked >= CONFIG.BoardSize) {
-        note = t('shopCellFull', { n: delta });
-        full = true;
-      } else {
-        note = t('shopCellNext', { n: delta });
-      }
-      els.shopCellsNext.textContent = note;
-      els.shopCellsNext.classList.toggle('full', full);
-    }
+  /* ---------------- M19 香氛图鉴（按钮 + 抽屉） ---------------- */
+  function renderDex() {
+    const s = game.state;
+    /* 进度与「已发现」判定都以 _recordDex 维护的 dexLevels 为准（Set，可能不连续） */
+    const dexSet = s.dexLevels instanceof Set
+      ? s.dexLevels
+      : new Set(Array.isArray(s.dexLevels) ? s.dexLevels : []);
+    const found = dexSet.size;
+    const sig = locale + '|' + found + '|' + (els.dexSheet.classList.contains('open') ? 'open' : 'closed');
+    if (sig === chainSig) return;
+    chainSig = sig;
+
+    const html = CONFIG.Chain.map(function (item) {
+      const seen = dexSet.has(item.level);
+      const name = seen ? CONFIG.itemName(item, locale) : t('chainLocked');
+      /* M15：已发现的条目用物品原图，加载失败/未发现回退 emoji（或「？」） */
+      const iconHtml = seen && item.image
+        ? '<img class="chain-img" src="' + item.image + '" alt="" aria-hidden="true" ' +
+          'onerror="var f=document.createElement(\'span\');f.className=\'chain-emoji\';' +
+          'f.setAttribute(\'aria-hidden\',\'true\');f.textContent=\'' + (seen ? item.icon : '？') + '\';' +
+          'this.replaceWith(f)" />'
+        : '<span class="chain-emoji" aria-hidden="true">' + (seen ? item.icon : '？') + '</span>';
+      return '<div class="chain-chip' + (seen ? '' : ' locked') + '" title="' + name + '">' +
+        iconHtml +
+        '<span class="chain-name">' + name + '</span>' +
+        '<span class="chain-level">Lv.' + item.level + '</span>' +
+        '</div>';
+    }).join('');
+
+    if (els.dexGrid) els.dexGrid.innerHTML = html;
+    const progressText = t('chainProgress', {
+      found: found,
+      total: CONFIG.MaxLevel
+    });
+    if (els.dexSheetProgress) els.dexSheetProgress.textContent = progressText;
+    if (els.dexBtnCount) els.dexBtnCount.textContent = found + '/' + CONFIG.MaxLevel;
+  }
+
+  function openDex() {
+    if (!els.dexSheet || els.dexSheet.classList.contains('open')) return;
+    chainSig = '';
+    renderDex();
+    els.dexSheet.classList.add('open');
+    els.dexSheet.setAttribute('aria-hidden', 'false');
+    if (els.dexBtn) els.dexBtn.setAttribute('aria-expanded', 'true');
+    if (els.dexBtnArrow) els.dexBtnArrow.textContent = '▴';
+  }
+
+  function closeDex() {
+    if (!els.dexSheet || !els.dexSheet.classList.contains('open')) return;
+    els.dexSheet.classList.remove('open');
+    els.dexSheet.setAttribute('aria-hidden', 'true');
+    if (els.dexBtn) els.dexBtn.setAttribute('aria-expanded', 'false');
+    if (els.dexBtnArrow) els.dexBtnArrow.textContent = '▾';
+    if (els.dexBtn && typeof els.dexBtn.focus === 'function') els.dexBtn.focus();
+  }
+
+  function toggleDex() {
+    if (els.dexSheet && els.dexSheet.classList.contains('open')) closeDex();
+    else openDex();
+  }
+
+  /* ---------------- M19 兑换弹层开合 ---------------- */
+  function setExchangeOpen(open) {
+    if (!els.exchangePop || !els.exchangeToggle) return;
+    els.exchangePop.hidden = !open;
+    els.exchangeToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) renderExchange();
+  }
+
+  function exchangeIsOpen() {
+    return !!els.exchangePop && !els.exchangePop.hidden;
   }
 
   function updateActions() {
@@ -693,36 +775,6 @@
       if (items[i] && items[i].level >= CONFIG.MaxLevel) return true;
     }
     return false;
-  }
-
-  function renderChain() {
-    const found = game.state.maxLevel;
-    const sig = locale + '|' + found;
-    if (sig === chainSig) return;
-    chainSig = sig;
-
-    const html = CONFIG.Chain.map(function (item) {
-      const seen = item.level <= found;
-      const name = seen ? CONFIG.itemName(item, locale) : t('chainLocked');
-      /* M15：已发现的条目用物品原图，加载失败/未发现回退 emoji（或「？」） */
-      const iconHtml = seen && item.image
-        ? '<img class="chain-img" src="' + item.image + '" alt="" aria-hidden="true" ' +
-          'onerror="var f=document.createElement(\'span\');f.className=\'chain-emoji\';' +
-          'f.setAttribute(\'aria-hidden\',\'true\');f.textContent=\'' + (seen ? item.icon : '？') + '\';' +
-          'this.replaceWith(f)" />'
-        : '<span class="chain-emoji" aria-hidden="true">' + (seen ? item.icon : '？') + '</span>';
-      return '<div class="chain-chip' + (seen ? '' : ' locked') + '" title="' + name + '">' +
-        iconHtml +
-        '<span class="chain-name">' + name + '</span>' +
-        '<span class="chain-level">Lv.' + item.level + '</span>' +
-        '</div>';
-    }).join('');
-
-    els.chainList.innerHTML = html;
-    els.chainFound.textContent = t('chainProgress', {
-      found: found,
-      total: CONFIG.MaxLevel
-    });
   }
 
   /* ---------------- 员工面板 ---------------- */
@@ -1507,8 +1559,8 @@
     if (!els.decorList) return;
     const s = game.state;
     const count = typeof game.decorCount === 'function' ? game.decorCount() : 0;
-    const mult = typeof game.favorMultiplier === 'function' ? game.favorMultiplier() : 1;
-    const pct = Math.round((mult - 1) * 100);
+    /* M20：文案与代码一致——每件装饰 +5%，pct = decorCount()*5 */
+    const pct = count * 5;
     const stars = Math.max(0, Number(s.stars) || 0);
     const heal = Math.max(0, Number(s.heal) || 0);
     const per = Math.max(1, Math.floor(Number(CONFIG.HealPerStar) || 1));
@@ -1583,11 +1635,12 @@
   }
 
   function setTab(tab) {
-    /* 兼容旧调用：cottage 视为合成页 */
+    /* 兼容旧调用：cottage 视为合成页（M19 起商店页已移除） */
     if (tab === 'cottage') tab = 'merge';
+    if (tab === 'shop') tab = 'merge';
     const valid = {
       merge: true, staff: true, customers: true, favor: true,
-      shop: true, tasks: true, invite: true, decor: true
+      tasks: true, invite: true, decor: true
     };
     activeTab = valid[tab] ? tab : 'merge';
 
@@ -1596,7 +1649,6 @@
       { key: 'staff', tab: els.tabStaff, panel: els.panelStaff },
       { key: 'customers', tab: els.tabCustomers, panel: els.panelCustomers },
       { key: 'favor', tab: els.tabFavor, panel: els.panelFavor },
-      { key: 'shop', tab: els.tabShop, panel: els.panelShop },
       { key: 'tasks', tab: els.tabTasks, panel: els.panelTasks },
       { key: 'invite', tab: els.tabInvite, panel: els.panelInvite },
       { key: 'decor', tab: els.tabDecor, panel: els.panelDecor }
@@ -1616,7 +1668,6 @@
     else if (activeTab === 'staff') renderStaff();
     else if (activeTab === 'customers') renderOrders();
     else if (activeTab === 'favor') renderFavor();
-    else if (activeTab === 'shop') renderShop();
     else {
       renderBoard();
       updateActions();
@@ -1647,9 +1698,8 @@
       case 6:
         return els.staffList || els.panelStaff;
       case 7:
-        return els.shopPanelTitle
-          ? els.shopPanelTitle.closest('.growth-card')
-          : els.panelShop;
+        /* M19：商店页已移除，引导指向顶栏小屋等级条 / 兑换入口 */
+        return els.shopBar || els.exchangeToggle;
       case 8:
         return els.dailyList || els.panelTasks;
       default:
@@ -1669,7 +1719,8 @@
     if (!bubble) return;
     const s = game.state;
 
-    if (!s || s.tutorialDone) {
+    /* M21：小满导览激活期间暂停 M8 机械教程气泡，导览结束/跳过后照常继续 */
+    if (!s || s.tutorialDone || tourActive) {
       bubble.hidden = true;
       document.body.classList.remove('tutorial-on');
       clearTutorialTarget();
@@ -1730,6 +1781,194 @@
 
   function onTutorialSkip() {
     game.skipTutorial();
+  }
+
+  /* ---------------- M21 小满导览 ---------------- */
+  function tourTargetFor(step) {
+    const def = TOUR_STEPS[step];
+    if (!def || !def.target) return null;
+    const el = document.querySelector(def.target);
+    /* 目标必须真实可见：tab 没切过去 / 尺寸为 0 时都不高亮 */
+    if (!el || el.hidden || el.offsetWidth <= 0 || el.offsetHeight <= 0) return null;
+    return el;
+  }
+
+  /* 元素 rect → 文档坐标（导览层用文档坐标定位 → 页面滚动时高亮自然跟随） */
+  function tourRectOf(el) {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left + window.pageXOffset,
+      top: r.top + window.pageYOffset,
+      width: r.width,
+      height: r.height
+    };
+  }
+
+  function tourClearHighlight() {
+    if (tourHighlighted) {
+      tourHighlighted.classList.remove('tour-target');
+      tourHighlighted = null;
+    }
+  }
+
+  /* 气泡定位：居中步按视口居中；目标步贴目标旁（下→上→视口内 clamp）。
+   * 坐标基于文档（+scrollY/scrollX），随页面滚动与目标保持相对位置。 */
+  function tourPlaceBubble(step, target) {
+    const bubble = els.tourBubble;
+    if (!bubble || bubble.hidden) return;
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    const bw = bubble.offsetWidth;
+    const bh = bubble.offsetHeight;
+    const pad = 10;
+
+    if (!target) {
+      /* 居中步：视口正中（略上移避免贴底） */
+      bubble.classList.add('center');
+      bubble.style.left = Math.round(Math.max(pad, (vw - bw) / 2) + window.pageXOffset) + 'px';
+      bubble.style.top = Math.round(Math.max(pad, (vh - bh) / 2 - 24) + window.pageYOffset) + 'px';
+      return;
+    }
+
+    bubble.classList.remove('center');
+    const rect = tourRectOf(target);
+    const below = rect.top + rect.height + 12;
+    const above = rect.top - bh - 12;
+    let top;
+    if (below + bh + pad < window.pageYOffset + vh || above < window.pageYOffset + pad) {
+      top = below;
+    } else {
+      top = above;
+    }
+    /* clamp 进当前视口对应的文档区间 */
+    top = Math.min(Math.max(window.pageYOffset + pad, top), window.pageYOffset + vh - bh - pad);
+    let left = rect.left + rect.width / 2 - bw / 2;
+    left = Math.min(Math.max(window.pageXOffset + pad, left), window.pageXOffset + vw - bw - pad);
+    bubble.style.left = Math.round(left) + 'px';
+    bubble.style.top = Math.round(top) + 'px';
+  }
+
+  function tourUpdateHighlight(step, target) {
+    const spot = els.tourSpotlight;
+    const backdrop = els.tourBackdrop;
+    if (!spot) return;
+
+    if (target) {
+      if (backdrop) backdrop.classList.remove('dim');
+      const rect = tourRectOf(target);
+      spot.hidden = false;
+      spot.style.left = Math.round(rect.left - 6) + 'px';
+      spot.style.top = Math.round(rect.top - 6) + 'px';
+      spot.style.width = Math.round(rect.width + 12) + 'px';
+      spot.style.height = Math.round(rect.height + 12) + 'px';
+    } else {
+      /* 居中步：无目标 → 隐藏高亮框，整屏半透明遮罩 */
+      spot.hidden = true;
+      if (backdrop) backdrop.classList.add('dim');
+    }
+  }
+
+  function renderTour() {
+    const layer = els.tourLayer;
+    if (!layer) return;
+    const s = game.state;
+
+    /* 未开启会话（或会话已结束置 tourDone）→ 整层隐藏，M8 教程恢复渲染 */
+    if (!tourActive || !s) {
+      layer.hidden = true;
+      tourClearHighlight();
+      tourShownStep = -1;
+      return;
+    }
+
+    const step = Math.max(0, Math.min(TOUR_TOTAL - 1, tourStep));
+    layer.hidden = false;
+    if (els.tourBubble) els.tourBubble.hidden = false;
+
+    if (step !== tourShownStep) {
+      tourShownStep = step;
+
+      /* 引导到页签：先 setTab 切真实页面，再找可见元素高亮 */
+      const def = TOUR_STEPS[step];
+      if (def.tab && activeTab !== def.tab) setTab(def.tab);
+
+      tourClearHighlight();
+      const target = tourTargetFor(step);
+      if (target) {
+        tourHighlighted = target;
+        target.classList.add('tour-target');
+        if (typeof target.scrollIntoView === 'function') {
+          try {
+            target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          } catch (err) { /* 老浏览器忽略 */ }
+        }
+      }
+    }
+
+    /* 文案 / 按钮每次都刷新（语言切换后跟随，见 renderAll reason=locale） */
+    els.tourText.textContent = t(TOUR_STEPS[step].msg);
+    els.tourName.textContent = t('tourName');
+    els.tourStepLabel.textContent = t('tourStep', { n: step + 1, total: TOUR_TOTAL });
+    if (els.tourPrev) {
+      els.tourPrev.hidden = step === 0;
+      els.tourPrev.textContent = t('tourPrev');
+    }
+    if (els.tourNext) {
+      els.tourNext.textContent = t(step >= TOUR_TOTAL - 1 ? 'tourFinish' : 'tourNext');
+    }
+    if (els.tourSkip) {
+      els.tourSkip.hidden = step >= TOUR_TOTAL - 1;
+      els.tourSkip.textContent = t('tourSkip');
+    }
+
+    /* 高亮与气泡定位每次渲染都重算（布局变化 / 滚动 / 语言切换后仍正确） */
+    const target = tourTargetFor(step);
+    tourUpdateHighlight(step, target);
+    tourPlaceBubble(step, target);
+  }
+
+  function startTour() {
+    tourActive = true;
+    tourStep = 0;
+    tourShownStep = -1;
+    renderTour();
+    /* M21：导览激活期间抑制 M8 机械教程气泡（渲染一次让旧气泡立即消失） */
+    renderTutorial();
+  }
+
+  /* 看完 / 跳过：置 tourDone 持久化（不再自动弹出），并恢复 M8 教程渲染 */
+  function stopTour() {
+    if (!tourActive) return;
+    tourActive = false;
+    tourClearHighlight();
+    game.finishTour();
+    renderTour();
+    renderTutorial();
+  }
+
+  function tourGoto(step) {
+    tourStep = Math.max(0, Math.min(TOUR_TOTAL - 1, Number(step) || 0));
+    renderTour();
+  }
+
+  function onTourNext() {
+    if (!tourActive) return;
+    if (tourStep >= TOUR_TOTAL - 1) stopTour();
+    else tourGoto(tourStep + 1);
+  }
+
+  function onTourPrev() {
+    if (!tourActive) return;
+    tourGoto(tourStep - 1);
+  }
+
+  function onTourSkip() {
+    stopTour();
+  }
+
+  function onTourReplay() {
+    if (tourActive) return;
+    startTour();
   }
 
   /* ---------------- M7 邀请交互 ---------------- */
@@ -1879,14 +2118,15 @@
     updateStats();
     updateActions();
     updateHint();
-    renderChain();
+    renderDex();
     renderStaff();
-    renderShop();
+    renderExchange();
     renderOrders();
     renderFavor();
     renderTasks();
     renderInvite();
     renderDecor();
+    renderTour();      /* M21：导览层在 renderAll 中保持定位/文案同步 */
     renderTutorial();
     if (offlineOpen) renderOfflineModal();
     animateChange(detail);
@@ -2389,6 +2629,8 @@
     game.reset();
     closeModal();
     showToast(t('resetDone'), 'good');
+    /* M21：重置后即新档 → 重新自动开启小满导览 */
+    if (game.state && game.state.tourDone === false) startTour();
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -2406,6 +2648,25 @@
       });
     }
     if (els.exchangeBtn) els.exchangeBtn.addEventListener('click', onExchangeClick);
+    if (els.exchangeToggle) {
+      els.exchangeToggle.addEventListener('click', function () {
+        setExchangeOpen(!exchangeIsOpen());
+      });
+    }
+    /* 点击弹层外区域时收起兑换弹层 */
+    document.addEventListener('click', function (event) {
+      if (!exchangeIsOpen()) return;
+      if (els.exchangePop.contains(event.target)) return;
+      if (els.exchangeToggle && els.exchangeToggle.contains(event.target)) return;
+      setExchangeOpen(false);
+    });
+    if (els.dexBtn) els.dexBtn.addEventListener('click', toggleDex);
+    if (els.dexClose) els.dexClose.addEventListener('click', closeDex);
+    if (els.dexSheet) {
+      els.dexSheet.addEventListener('click', function (event) {
+        if (event.target === els.dexSheet) closeDex();
+      });
+    }
     els.langBtn.addEventListener('click', onLangClick);
     els.staffList.addEventListener('click', onStaffClick);
     els.orderList.addEventListener('click', onOrderClick);
@@ -2414,12 +2675,19 @@
     if (els.tabStaff) els.tabStaff.addEventListener('click', onTabClick);
     if (els.tabCustomers) els.tabCustomers.addEventListener('click', onTabClick);
     if (els.tabFavor) els.tabFavor.addEventListener('click', onTabClick);
-    if (els.tabShop) els.tabShop.addEventListener('click', onTabClick);
     if (els.tabTasks) els.tabTasks.addEventListener('click', onTabClick);
     if (els.tabInvite) els.tabInvite.addEventListener('click', onTabClick);
     if (els.tabDecor) els.tabDecor.addEventListener('click', onTabClick);
     if (els.tutorialNext) els.tutorialNext.addEventListener('click', onTutorialNext);
     if (els.tutorialSkip) els.tutorialSkip.addEventListener('click', onTutorialSkip);
+    if (els.tourNext) els.tourNext.addEventListener('click', onTourNext);
+    if (els.tourPrev) els.tourPrev.addEventListener('click', onTourPrev);
+    if (els.tourSkip) els.tourSkip.addEventListener('click', onTourSkip);
+    if (els.tourReplayBtn) els.tourReplayBtn.addEventListener('click', onTourReplay);
+    /* 视口尺寸变化：导览激活时重算高亮/气泡位置（防溢出、防错位） */
+    window.addEventListener('resize', function () {
+      if (tourActive) renderTour();
+    });
     if (els.copyInviteBtn) els.copyInviteBtn.addEventListener('click', onCopyInviteClick);
     if (els.bindInviteBtn) els.bindInviteBtn.addEventListener('click', onBindInviteClick);
     if (els.inviteInput) {
@@ -2463,10 +2731,15 @@
     document.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape') return;
       if (fakeAdOpen) return;
-      if (convertOpen) closeConvertChoice();
-      else if (modalOpen) closeModal();
-      else if (favorOpen) closeFavorStory();
-      else if (storyOpen) closeStory();
+      /* 已打开的弹层优先消费 Esc（先关弹层，导览保留），自上而下取最顶层 */
+      if (convertOpen) { closeConvertChoice(); return; }
+      if (modalOpen) { closeModal(); return; }
+      if (favorOpen) { closeFavorStory(); return; }
+      if (storyOpen) { closeStory(); return; }
+      if (els.dexSheet && els.dexSheet.classList.contains('open')) { closeDex(); return; }
+      if (exchangeIsOpen()) { setExchangeOpen(false); return; }
+      /* M21：无弹层时导览进行中 Esc = 结束导览（等价跳过，不卡死） */
+      if (tourActive) onTourSkip();
     });
 
     game.on('fakead-start', function (payload) { showFakeAd(payload); });
@@ -2484,7 +2757,7 @@
       updateStats();
       updateActions();
       updateHint();
-      renderShop();
+      renderExchange();
       updateOrdersLive();
       /* 跨自然日时刷新任务页的每日状态 */
       if (activeTab === 'tasks' && todayKey() !== tasksDayStamp) renderTasks();
@@ -2557,6 +2830,7 @@
     if (els.convertModal) els.convertModal.setAttribute('aria-hidden', 'true');
     if (els.fakeAd) els.fakeAd.setAttribute('aria-hidden', 'true');
     if (els.favorModal) els.favorModal.setAttribute('aria-hidden', 'true');
+    if (els.dexSheet) els.dexSheet.setAttribute('aria-hidden', 'true');
     buildBoard();
     setTab('merge');
     bindEvents();
@@ -2568,6 +2842,10 @@
       updateSaveLabel();
     }
     renderAll({ reason: 'init' });
+
+    /* M21：新档（存档里没有导览字段 → tourDone=false）首次进入自动弹导览。
+     * 延迟到首帧渲染后，避免和离线奖励弹窗叠在同一时刻。 */
+    if (game.state && game.state.tourDone === false) startTour();
 
     if (game.storageAvailable) {
       if (loadResult.ok) {
@@ -2601,6 +2879,19 @@
     renderDecor: renderDecor,
     renderFavor: renderFavor,
     renderTutorial: renderTutorial,
+    /* M21 小满导览测试钩子 */
+    startTour: startTour,
+    stopTour: stopTour,
+    tourGoto: tourGoto,
+    renderTour: renderTour,
+    tourState: function () {
+      return {
+        active: tourActive,
+        step: tourStep,
+        total: TOUR_TOTAL,
+        done: !!(game.state && game.state.tourDone)
+      };
+    },
     getLocale: function () { return locale; }
   };
 })();

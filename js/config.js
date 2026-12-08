@@ -111,11 +111,8 @@
     shopLevelUp:     { en: 'Cottage upgraded! Lv.{level} {title}', zh: '小屋升级！Lv.{level} {title}' },
 
     /* --- M5 小屋等级深化 / 疗愈值兑换体力 --- */
-    shopPanelEyebrow: { en: 'Cottage Growth', zh: 'Cottage Growth' },
-    shopPanelTitle:  { en: 'Cottage', zh: '小屋' },
-    shopTitleLabel:  { en: 'Title', zh: '称号' },
-    shopExpLabel:    { en: 'Experience', zh: '经验' },
-    shopLevelBadge:  { en: 'Lv.{level}', zh: 'Lv.{level}' },
+    /* M19：商店页移除，删除面板专用键（shopPanelEyebrow/shopPanelTitle/shopTitleLabel/
+     * shopExpLabel/shopLevelBadge/shopCellsText/shopCellNext/shopCellFull/shopCellMax）。 */
     exchangeTitle:   { en: 'Heal → Energy', zh: '疗愈值兑换体力' },
     exchangePriceLine: { en: '{cost} heal → +{gain} energy', zh: '{cost} 疗愈值 → +{gain} 体力' },
     exchangeToday:   { en: 'Today: {n} exchange(s)', zh: '今日已兑换 {n} 次' },
@@ -123,10 +120,9 @@
     exchangeSuccess: { en: 'Exchanged! +{n} energy', zh: '兑换成功，+{n}体力' },
     exchangeNoHeal:  { en: 'Not enough heal — need {cost}.', zh: '疗愈值不够，需要 {cost}。' },
     exchangeFull:    { en: 'Energy is full.', zh: '体力已满。' },
-    shopCellsText:   { en: 'Cells {unlocked}/{total}', zh: '格子 {unlocked}/{total}' },
-    shopCellNext:    { en: 'Next level +{n} cells', zh: '下一级 +{n} 格' },
-    shopCellFull:    { en: 'Next level +{n} cells (board full — needs expansion)', zh: '下一级 +{n} 格（已满，需扩网格）' },
-    shopCellMax:     { en: 'All cells unlocked', zh: '格子已全部解锁' },
+    exchangeToggle:  { en: '⚡ Heal → Energy', zh: '⚡ 兑换体力' },
+    exchangeNextHint: { en: 'Next: {cost} heal', zh: '下次：{cost} 疗愈值' },
+    dexCollapse:     { en: 'Collapse', zh: '收起' },
 
     /* --- M2 员工 --- */
     staffTitle:      { en: 'Staff', zh: '员工' },
@@ -226,7 +222,6 @@
     tabStaff:        { en: '👩‍🍳 Staff', zh: '👩‍🍳 员工' },
     tabCustomers:    { en: '🛎️ Guests', zh: '🛎️ 顾客' },
     tabFavor:        { en: '💞 Bonds', zh: '💞 好感' },
-    tabShop:         { en: '🏪 Shop', zh: '🏪 商店' },
     tabTasks:        { en: '🎯 Quests', zh: '🎯 任务' },
     taskEyebrow:     { en: 'Daily Rituals', zh: 'Daily Rituals' },
     taskTitle:       { en: 'Quests', zh: '任务' },
@@ -346,7 +341,61 @@
     tutorialMergeFirst:{ en: 'Merge once to continue', zh: '先合成一次试试' },
     tutorialSkip:    { en: 'Skip tutorial', zh: '跳过引导' },
     tutorialFinish:  { en: 'Start managing', zh: '开始经营' },
-    tutorialDone:    { en: 'Tutorial complete — enjoy your cottage!', zh: '引导完成，去经营你的小屋吧！' }
+    tutorialDone:    { en: 'Tutorial complete — enjoy your cottage!', zh: '引导完成，去经营你的小屋吧！' },
+
+    /* --- M21 小满导览（Guided Tour）：台词 + 按钮 --- */
+    tourName:        { en: 'Mia', zh: '小满' },
+    tourWelcome: {
+      en: "Hi there, shopkeeper! I'm Mia — I'll be helping you run the cottage. Come on, let me show you around!",
+      zh: '店主你好呀！我是小满，以后帮你看店～ 来，带你熟悉下咱们的小店！'
+    },
+    tourMerge: {
+      en: 'This is the 【Merge Table】 — the heart of the game! Tap two matching fragrances to blend them into a higher tier. Merging builds 『Heal』 — it upgrades the cottage and can be exchanged for energy.',
+      zh: '这是【合成台】，核心玩法！点两个一样的香薰就能合成更高级的，合成攒『疗愈值』——疗愈值能升小屋，也能换体力。'
+    },
+    tourEnergy: {
+      en: 'Merging costs energy. Running low? 【Watch an ad for +15 energy】 — and the tickets ads earn can fast-track staff recruiting!',
+      zh: '合成花体力，不够了就【看广告+15体力】，看广告攒的票券还能快速招募员工哦～'
+    },
+    tourStaff: {
+      en: "The 【Staff】 page is where you recruit helpers — while I'm on duty, I auto-merge low-level fragrances for you!",
+      zh: '【员工】页招伙伴帮忙——我在岗会自动帮你合成低级香薰呢！'
+    },
+    tourCustomers: {
+      en: '【Customers】 drop by with orders — deliver the tier they ask for to earn stardust and grow bonds.',
+      zh: '【顾客】来下单，按要的等级交付，能赚星砂、涨好感～'
+    },
+    tourFavor: {
+      en: 'The 【Bond】 page holds guest stories. Higher bonds unlock more of the story — and accessories to collect.',
+      zh: '【好感】页看顾客故事，好感越高解锁越多剧情，还能收集饰品～'
+    },
+    tourTasks: {
+      en: '【Tasks】: finish dailies, claim achievements and sign in every day — free Heal!',
+      zh: '【任务】做每日任务、领成就、天天签到，白嫖疗愈值！'
+    },
+    tourInvite: {
+      en: '【Invite】 — share your invite code with friends; both of you earn rewards.',
+      zh: '【邀请】把邀请码分享给朋友，双方都有奖励～'
+    },
+    tourDecor: {
+      en: '【Decor】 — spend stardust styling up the shop; every piece makes bonds grow faster.',
+      zh: '【装饰】用星砂装点小店，每添一件好感涨得更快！'
+    },
+    tourDex: {
+      en: "Tap the 【Fragrance Dex】 at the top to browse every fragrance you've discovered.",
+      zh: '点顶上的【香氛图鉴】，能看到收集过的所有香薰～'
+    },
+    tourEnd: {
+      en: "That's the whole tour! Go merge your first fragrance — have fun!",
+      zh: '都讲完啦！去合成第一件香薰试试吧～'
+    },
+    tourStep:        { en: 'Tour {n}/{total}', zh: '导览 {n}/{total}' },
+    tourNext:        { en: 'Next', zh: '下一步' },
+    tourPrev:        { en: 'Back', zh: '上一步' },
+    tourSkip:        { en: 'Skip', zh: '跳过' },
+    tourFinish:      { en: "Let's go!", zh: '去试试吧！' },
+    tourReplay:      { en: "Mia's Tour", zh: '小满导览' },
+    tourDoneToast:   { en: 'Tour complete — Mia is on duty to help you merge!', zh: '导览完成！小满在岗帮你合成～' }
   };
 
   /* ---------- 合成链（12 级） ---------- */

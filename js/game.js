@@ -117,7 +117,9 @@
         shopLevel: 1,
         shopExp: 0,
         shopExpCarry: 0,
-        staff: {},
+        /* M21：小满免费初始（对齐 ref EnsureFreeStaff 精神）——新档开局自动在岗；
+         * 读档时会被存档里的 staff 覆盖，旧档不受影响 */
+        staff: { xiaoman: true },
 
         /* --- M3 顾客订单 --- */
         orders: [],
@@ -160,7 +162,10 @@
 
         /* --- M8 新手引导 --- */
         tutorialStep: 0,         // 0..9，9 为结束页
-        tutorialDone: false      // 完成后不再出现；旧档读档时默认 true
+        tutorialDone: false,     // 完成后不再出现；旧档读档时默认 true
+
+        /* --- M21 小满导览 --- */
+        tourDone: false          // 导览看过/跳过后 true，不再自动弹出；旧档读档时默认 true
       };
     }
 
@@ -1159,7 +1164,7 @@
       };
     }
 
-    /* M7：已购装饰件数 / 好感增益倍率（每 2 件 +5%，对齐 ref/State.DecorFavorBonus） */
+    /* M20：已购装饰件数 / 好感增益倍率（每件 +5%，满 6 件 +30%） */
     decorCount() {
       const decor = this.state.decor || {};
       let n = 0;
@@ -1170,7 +1175,7 @@
     }
 
     favorMultiplier() {
-      return 1 + Math.floor(this.decorCount() / 2) * CONFIG.DecorFavorBonusPerTier;
+      return 1 + this.decorCount() * CONFIG.DecorFavorBonusPerTier;
     }
 
     /* ---------- M17 顾客好感装扮（饰品）---------- */
@@ -2233,7 +2238,10 @@
 
         /* --- M8 新手引导 --- */
         tutorialStep: this.state.tutorialStep,
-        tutorialDone: this.state.tutorialDone
+        tutorialDone: this.state.tutorialDone,
+
+        /* --- M21 小满导览 --- */
+        tourDone: this.state.tourDone
       };
 
       try {
@@ -2359,6 +2367,14 @@
         s.tutorialStep = s.tutorialDone
           ? 9
           : clampInt(parsed.tutorialStep, 0, 9, 0);
+      }
+
+      /* M21：旧档没有导览字段 → 视为已看过（不强制弹出）；
+       * 新档 _freshState 默认 false，首次进入自动触发导览 */
+      if (!Object.prototype.hasOwnProperty.call(parsed, 'tourDone')) {
+        s.tourDone = true;
+      } else {
+        s.tourDone = parsed.tourDone === true;
       }
 
       if (s.todayDate !== dateKey(now)) {
@@ -2749,6 +2765,17 @@
       return { ok: true, step: 0, done: false };
     }
 
+    /* ---------- M21 小满导览 ---------- */
+    /* 看完或跳过导览后调用：tourDone=true，不再自动弹出（回看入口仍可重播） */
+    finishTour() {
+      const s = this.state;
+      if (s.tourDone) return { ok: true, done: true, already: true };
+      s.tourDone = true;
+      this.save();
+      this._changed('tour', { done: true, finished: true });
+      return { ok: true, done: true };
+    }
+
     /* 调试/测试用：状态快照（不含内部 id） */
     snapshot() {
       return {
@@ -2828,5 +2855,5 @@
   //     state.totalMerges / todayMerges / dexCount / signIndex / favorTickets
   //     / claimedAch / claimedTasks
   // M8: state.tutorialStep / tutorialDone
-  //     / advanceTutorial() / skipTutorial() / resetTutorial()
+  //     / advanceTutorial() / skipTutorial() / resetTutorial() / finishTour()
 })(typeof window !== 'undefined' ? window : globalThis);
