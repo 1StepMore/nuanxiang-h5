@@ -410,25 +410,25 @@
 
   /* ---------- 合成链（12 级） ---------- */
   const CHAIN = [
-    { level: 1,  name: '香草叶',       nameEn: 'Vanilla Leaf',          icon: '🌿', category: 'aroma', price: 5,    heal: 1,   image: 'image/items/item_01.png' },
-    { level: 2,  name: '干花束',       nameEn: 'Dried Bouquet',         icon: '💐', category: 'aroma', price: 12,   heal: 2,   image: 'image/items/item_02.png' },
-    { level: 3,  name: '香薰石',       nameEn: 'Scent Stone',           icon: '🪨', category: 'aroma', price: 28,   heal: 4,   image: 'image/items/item_03.png' },
-    { level: 4,  name: '初学者蜡烛',   nameEn: "Beginner's Candle",     icon: '🕯️', category: 'aroma', price: 60,   heal: 8,   image: 'image/items/item_04.png' },
-    { level: 5,  name: '香薰蜡烛',     nameEn: 'Scented Candle',        icon: '🌼', category: 'aroma', price: 120,  heal: 15,  image: 'image/items/item_05.png' },
-    { level: 6,  name: '干花蜡烛',     nameEn: 'Dried Flower Candle',   icon: '🌻', category: 'aroma', price: 240,  heal: 26,  image: 'image/items/item_06.png' },
-    { level: 7,  name: '精油瓶',       nameEn: 'Essential Oil Bottle',  icon: '🧴', category: 'aroma', price: 480,  heal: 42,  image: 'image/items/item_07.png' },
-    { level: 8,  name: '香薰精油灯',   nameEn: 'Aroma Oil Lamp',        icon: '🪔', category: 'aroma', price: 900,  heal: 68,  image: 'image/items/item_08.png' },
-    { level: 9,  name: '疗愈香氛礼盒', nameEn: 'Healing Gift Box',      icon: '🎁', category: 'aroma', price: 1600, heal: 100, image: 'image/items/item_09.png' },
-    { level: 10, name: '精品香薰套装', nameEn: 'Deluxe Aroma Set',      icon: '🧺', category: 'aroma', price: 2800, heal: 150, image: 'image/items/item_10.png' },
-    { level: 11, name: '大师调香瓶',   nameEn: "Master's Flask",        icon: '⚗️', category: 'aroma', price: 4600, heal: 220, image: 'image/items/item_11.png' },
-    { level: 12, name: '疗愈之香',     nameEn: 'Scent of Healing',      icon: '✨', category: 'aroma', price: 8000, heal: 350, image: 'image/items/item_12.png' }
+    { level: 1,  name: '香草叶',       nameEn: 'Vanilla Leaf',          icon: '🌿', category: 'aroma', price: 5,    heal: 1,   image: 'image/items/item_01.webp' },
+    { level: 2,  name: '干花束',       nameEn: 'Dried Bouquet',         icon: '💐', category: 'aroma', price: 12,   heal: 2,   image: 'image/items/item_02.webp' },
+    { level: 3,  name: '香薰石',       nameEn: 'Scent Stone',           icon: '🪨', category: 'aroma', price: 28,   heal: 4,   image: 'image/items/item_03.webp' },
+    { level: 4,  name: '初学者蜡烛',   nameEn: "Beginner's Candle",     icon: '🕯️', category: 'aroma', price: 60,   heal: 8,   image: 'image/items/item_04.webp' },
+    { level: 5,  name: '香薰蜡烛',     nameEn: 'Scented Candle',        icon: '🌼', category: 'aroma', price: 120,  heal: 15,  image: 'image/items/item_05.webp' },
+    { level: 6,  name: '干花蜡烛',     nameEn: 'Dried Flower Candle',   icon: '🌻', category: 'aroma', price: 240,  heal: 26,  image: 'image/items/item_06.webp' },
+    { level: 7,  name: '精油瓶',       nameEn: 'Essential Oil Bottle',  icon: '🧴', category: 'aroma', price: 480,  heal: 42,  image: 'image/items/item_07.webp' },
+    { level: 8,  name: '香薰精油灯',   nameEn: 'Aroma Oil Lamp',        icon: '🪔', category: 'aroma', price: 900,  heal: 68,  image: 'image/items/item_08.webp' },
+    { level: 9,  name: '疗愈香氛礼盒', nameEn: 'Healing Gift Box',      icon: '🎁', category: 'aroma', price: 1600, heal: 100, image: 'image/items/item_09.webp' },
+    { level: 10, name: '精品香薰套装', nameEn: 'Deluxe Aroma Set',      icon: '🧺', category: 'aroma', price: 2800, heal: 150, image: 'image/items/item_10.webp' },
+    { level: 11, name: '大师调香瓶',   nameEn: "Master's Flask",        icon: '⚗️', category: 'aroma', price: 4600, heal: 220, image: 'image/items/item_11.webp' },
+    { level: 12, name: '疗愈之香',     nameEn: 'Scent of Healing',      icon: '✨', category: 'aroma', price: 8000, heal: 350, image: 'image/items/item_12.webp' }
   ];
 
   /* ---------- 员工（5 人，照抄 M2 规格 / ref Config.lua） ---------- */
   const STAFF = [
     {
       id: 'xiaoman', icon: '🎀', name: '小满', nameEn: 'Mia',
-      image: 'image/staff/staff_xiaoman.png',
+      image: 'image/staff/staff_xiaoman.webp',
       effect: 'automerge',
       desc: '每 30 秒自动合成一对相邻同级物品（Lv1-3）',
       descEn: 'Auto-merges an adjacent matching pair every 30s (Lv1-3)',
@@ -446,7 +446,7 @@
     },
     {
       id: 'acheng', icon: '🌿', name: '阿澄', nameEn: 'Claire',
-      image: 'image/staff/staff_acheng.png',
+      image: 'image/staff/staff_acheng.webp',
       effect: 'expbuff',
       desc: '小屋经验获取 +10%',
       descEn: 'Cottage XP gain +10%',
@@ -464,7 +464,7 @@
     },
     {
       id: 'laozhou', icon: '🧮', name: '老周', nameEn: 'Walter',
-      image: 'image/staff/staff_laozhou.png',
+      image: 'image/staff/staff_laozhou.webp',
       effect: 'producebuff',
       desc: '合成疗愈值产出 +15%',
       descEn: 'Merge heal output +15%',
@@ -482,7 +482,7 @@
     },
     {
       id: 'wangshen', icon: '🧹', name: '王婶', nameEn: 'Hattie',
-      image: 'image/staff/staff_wangshen.png',
+      image: 'image/staff/staff_wangshen.webp',
       effect: 'cleanup',
       desc: '棋盘 ≥75% 满时，每 60 秒收走 1 个原料，换 8 疗愈值',
       descEn: 'When the board is ≥75% full, clears 1 ingredient every 60s for 8 heal',
@@ -500,7 +500,7 @@
     },
     {
       id: 'deputy', icon: '📋', name: '副店长', nameEn: 'Sam',
-      image: 'image/staff/staff_deputy.png',
+      image: 'image/staff/staff_deputy.webp',
       effect: 'offline',
       desc: '离线收益 ×2',
       descEn: 'Offline gift ×2 — the Deputy minds the shop while you rest.',
@@ -524,8 +524,8 @@
   const CUSTOMERS = [
     {
       id: 'xiaocheng', name: '江野', nameEn: 'Leo', icon: '🧑',
-      image: 'image/customer/xiaocheng.png',
-      portrait: 'image/customer/xiaocheng.png',
+      image: 'image/customer/xiaocheng.webp',
+      portrait: 'image/customer/xiaocheng.webp',
       minLevel: 2, wantLevels: [2, 3, 4],
       greet: '店主姐姐！%s来一份呗～',
       greetEn: 'Shopkeeper sis! Could I get a %s?',
@@ -534,8 +534,8 @@
     },
     {
       id: 'shenxubai', name: '沈叙白', nameEn: 'Julian', icon: '🧑‍🦱',
-      image: 'image/customer/shenxubai.png',
-      portrait: 'image/customer/shenxubai.png',
+      image: 'image/customer/shenxubai.webp',
+      portrait: 'image/customer/shenxubai.webp',
       minLevel: 5, wantLevels: [5, 6, 7],
       greet: '……打扰了。\n想找一束%s，可以吗？',
       greetEn: '…Sorry to bother you.\nI’m looking for a %s. Is that possible?',
@@ -544,8 +544,8 @@
     },
     {
       id: 'guzhixing', name: '顾之行', nameEn: 'Adrian', icon: '🧑‍🎨',
-      image: 'image/customer/guzhixing.png',
-      portrait: 'image/customer/guzhixing.png',
+      image: 'image/customer/guzhixing.webp',
+      portrait: 'image/customer/guzhixing.webp',
       minLevel: 8, wantLevels: [8, 9],
       greet: '我想要一份%s。\n别问用途，配方即语言。',
       greetEn: 'I’d like a %s.\nDon’t ask what for — the formula is the language.',
@@ -554,8 +554,8 @@
     },
     {
       id: 'luchen', name: '陆沉', nameEn: 'Marcus', icon: '🧔',
-      image: 'image/customer/luchen.png',
-      portrait: 'image/customer/luchen.png',
+      image: 'image/customer/luchen.webp',
+      portrait: 'image/customer/luchen.webp',
       minLevel: 10, wantLevels: [10, 11],
       greet: '开民宿的，想订一批%s。\n客人们总问，这味道哪来的。',
       greetEn: 'I run a guesthouse and want to order a batch of %s.\nGuests keep asking where that scent comes from.',
@@ -564,8 +564,8 @@
     },
     {
       id: 'wuming', name: '无名调香师', nameEn: 'The Nameless Perfumer', icon: '🎭',
-      image: 'image/customer/wuming.png',
-      portrait: 'image/customer/wuming.png',
+      image: 'image/customer/wuming.webp',
+      portrait: 'image/customer/wuming.webp',
       minLevel: 12, wantLevels: [12],
       greet: '……我要「疗愈之香」。\n你应该，还没有调出来过。',
       greetEn: '…I want the “Scent of Healing.”\nYou shouldn’t have made it yet.',
@@ -731,12 +731,12 @@
    * image 字段为 M10 美术替换预留；当前 UI 使用 emoji 占位。
    */
   const DECOR = [
-    { id: 'wall_art', icon: '🖼', name: '薰衣草挂画', nameEn: 'Lavender Wall Art', cost: 6,  image: 'image/decor/wall_art.png', left: 38, top: 6,  size: 96 },
-    { id: 'sign',     icon: '🪧', name: '木质牌匾',   nameEn: 'Wooden Sign',       cost: 8,  image: 'image/decor/sign.png',     left: 63, top: 10, size: 72 },
-    { id: 'chime',    icon: '🎐', name: '玻璃风铃',   nameEn: 'Glass Wind Chime',  cost: 10, image: 'image/decor/chime.png',    left: 18, top: 10, size: 60 },
-    { id: 'vase',     icon: '💐', name: '雏菊花瓶',   nameEn: 'Daisy Vase',        cost: 12, image: 'image/decor/vase.png',     left: 23, top: 62, size: 62 },
-    { id: 'candle',   icon: '🕯', name: '黄铜烛台',   nameEn: 'Brass Candlestick', cost: 15, image: 'image/decor/candle.png',   left: 46, top: 60, size: 58 },
-    { id: 'plant',    icon: '🪴', name: '多肉盆栽',   nameEn: 'Succulent Pot',     cost: 18, image: 'image/decor/plant.png',    left: 74, top: 62, size: 52 }
+    { id: 'wall_art', icon: '🖼', name: '薰衣草挂画', nameEn: 'Lavender Wall Art', cost: 6,  image: 'image/decor/wall_art.webp', left: 38, top: 6,  size: 96 },
+    { id: 'sign',     icon: '🪧', name: '木质牌匾',   nameEn: 'Wooden Sign',       cost: 8,  image: 'image/decor/sign.webp',     left: 63, top: 10, size: 72 },
+    { id: 'chime',    icon: '🎐', name: '玻璃风铃',   nameEn: 'Glass Wind Chime',  cost: 10, image: 'image/decor/chime.webp',    left: 18, top: 10, size: 60 },
+    { id: 'vase',     icon: '💐', name: '雏菊花瓶',   nameEn: 'Daisy Vase',        cost: 12, image: 'image/decor/vase.webp',     left: 23, top: 62, size: 62 },
+    { id: 'candle',   icon: '🕯', name: '黄铜烛台',   nameEn: 'Brass Candlestick', cost: 15, image: 'image/decor/candle.webp',   left: 46, top: 60, size: 58 },
+    { id: 'plant',    icon: '🪴', name: '多肉盆栽',   nameEn: 'Succulent Pot',     cost: 18, image: 'image/decor/plant.webp',    left: 74, top: 62, size: 52 }
   ];
 
   /* ---------- M17 饰品（M17c 起改为「收藏展示」，数据照 ref/Config.lua）----------
@@ -745,11 +745,11 @@
    * 改为好感达标后在好感面板「饰品收藏」区以图标展示（image，emoji 兜底 icon）。
    */
   const ACCESSORIES = [
-    { id: 'bow',     icon: '🎀', name: '淡紫领结',   nameEn: 'Lavender Bow',     image: 'image/accessory/bow.png',     favorNeed: 1 },
-    { id: 'glasses', icon: '👓', name: '金丝眼镜',   nameEn: 'Gold Glasses',     image: 'image/accessory/glasses.png', favorNeed: 1 },
-    { id: 'brooch',  icon: '🌻', name: '太阳花胸针', nameEn: 'Sunflower Brooch', image: 'image/accessory/brooch.png',  favorNeed: 2 },
-    { id: 'scarf',   icon: '🧣', name: '亚麻围巾',   nameEn: 'Linen Scarf',      image: 'image/accessory/scarf.png',   favorNeed: 2 },
-    { id: 'hairpin', icon: '🌼', name: '雏菊发簪',   nameEn: 'Daisy Hairpin',    image: 'image/accessory/hairpin.png', favorNeed: 3 }
+    { id: 'bow',     icon: '🎀', name: '淡紫领结',   nameEn: 'Lavender Bow',     image: 'image/accessory/bow.webp',     favorNeed: 1 },
+    { id: 'glasses', icon: '👓', name: '金丝眼镜',   nameEn: 'Gold Glasses',     image: 'image/accessory/glasses.webp', favorNeed: 1 },
+    { id: 'brooch',  icon: '🌻', name: '太阳花胸针', nameEn: 'Sunflower Brooch', image: 'image/accessory/brooch.webp',  favorNeed: 2 },
+    { id: 'scarf',   icon: '🧣', name: '亚麻围巾',   nameEn: 'Linen Scarf',      image: 'image/accessory/scarf.webp',   favorNeed: 2 },
+    { id: 'hairpin', icon: '🌼', name: '雏菊发簪',   nameEn: 'Daisy Hairpin',    image: 'image/accessory/hairpin.webp', favorNeed: 3 }
   ];
 
   /* ---------- 常量（照抄 spec） ---------- */
