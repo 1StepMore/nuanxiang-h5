@@ -1846,6 +1846,25 @@
       const token = ++this._adToken;
       const durationMs = Math.max(1, Number(CONFIG.AdOverlaySeconds) || 2) * MS;
       this._pendingAd = { token: token, kind: k, index: index, startedAt: now };
+
+      // Ad adapter（M26）：真实平台 provider 接管「展示 + 结算时机」；fake 则走下方原占位路径
+      if (typeof window !== 'undefined' && window.AdAdapter && window.AdAdapter.isReal()) {
+        var _self = this;
+        try {
+          window.AdAdapter.showRewarded(k, {
+            onReward: function () { _self._settleAd(token); },
+            onFail: function () { _self._abortAd(token); }
+          });
+          return {
+            ok: true, started: true, pending: true, kind: k, token: token,
+            durationMs: durationMs, adState: adState, provider: window.AdAdapter.name()
+          };
+        } catch (e) {
+          this._pendingAd = null;
+          return { ok: false, reason: 'ad-error', kind: k };
+        }
+      }
+
       this.emit('fakead-start', { token: token, kind: k, durationMs: durationMs });
 
       if (this._adTimer) root.clearTimeout(this._adTimer);
@@ -1860,6 +1879,16 @@
         durationMs: durationMs,
         adState: adState
       };
+    }
+
+    /* Ad adapter（M26）：真实广告失败/中途关闭 → 放弃待定单（不发奖、不计数、不扣） */
+    _abortAd(token) {
+      const pending = this._pendingAd;
+      if (!pending || pending.token !== token) return { ok: false, reason: 'none' };
+      if (this._adTimer) { root.clearTimeout(this._adTimer); this._adTimer = null; }
+      this._pendingAd = null;
+      this.emit('fakead-end', { token: token, kind: pending.kind, aborted: true });
+      return { ok: false, aborted: true, reason: 'aborted' };
     }
 
     /* 测试钩子：跳过 2 秒遮罩，立即结算当前广告 */

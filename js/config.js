@@ -799,6 +799,8 @@
     AdDailyLimit: 6,
     AdEnergyDailyLimit: 0,
     AdOverlaySeconds: 2,
+    // 广告 provider（adadapter.js）：'fake'(占位/默认) | 'tap'(TapTap Dirichlet) | 'crazygames' | 'poki' | 'gamedistribution' | 'none'
+    AdProvider: 'fake',
     AdConvertMultiplier: 2,
     RescueRemoveCount: 3,
     RescueFreeCellThreshold: 1,
